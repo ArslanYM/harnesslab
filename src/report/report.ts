@@ -1,0 +1,118 @@
+// Turn raw run records into the results table: markdown (README), JSON (website), and a terminal view.
+import type { ReportData, ReportRow, RunRecord, StopReason } from '../types.ts';
+import { DEFAULT_CONFIGS, MODELS } from '../../harnesslab.config.ts';
+import { clusterBootstrap, pairedDelta, passHatK, wilson } from './stats.ts';
+import type { Theme } from '../ui/theme.ts';
+import { ciBar, fmtDuration, fmtTokens } from '../ui/render.ts';
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0);
+const median = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+
+function orderBy(items: string[], known: string[]): string[] {
+  const idx = (x: string) => { const i = known.indexOf(x); return i === -1 ? known.length : i; };
+  return [...items].sort((a, b) => idx(a) - idx(b));
+}
+
+export function buildReport(records: RunRecord[], k: number): ReportData {
+  const models = orderBy([...new Set(records.map(r => r.model))], MODELS.map(m => m.label));
+  const configs = orderBy([...new Set(records.map(r => r.config))], DEFAULT_CONFIGS.map(c => c.name));
+  const taskIds = [...new Set(records.map(r => r.taskId))].sort();
+
+  const outcomes = (model: string, config: string, tasks: string[]) =>
+    tasks.map(t => records
+      .filter(r => r.model === model && r.config === config && r.taskId === t)
+      .sort((a, b) => a.trial - b.trial)
+      .map(r => (r.passed ? 1 : 0)));
+
+  const rows: ReportRow[] = [];
+  for (const model of models) for (const config of configs) {
+    const rs = records.filter(r => r.model === model && r.config === config);
+    if (!rs.length) continue;
+    const tasksHere = taskIds.filter(t => rs.some(r => r.taskId === t));
+    const byTask = outcomes(model, config, tasksHere);
+    const passes = rs.filter(r => r.passed).length;
+    const toolEdits = rs.reduce((s, r) => s + r.editsViaTool, 0);
+    const bashEdits = rs.reduce((s, r) => s + r.editsViaBash, 0);
+    const shared = config === 'full' ? [] : tasksHere.filter(t => records.some(r => r.model === model && r.config === 'full' && r.taskId === t));
+    const stopReasons: Record<StopReason, number> = { finish: 0, no_tool_call: 0, max_steps: 0, error: 0 };
+    for (const r of rs) stopReasons[r.stopReason]++;
+    rows.push({
+      model, config, n: rs.length, tasks: tasksHere.length,
+      pass1: clusterBootstrap(byTask),
+      pass1Wilson: wilson(passes, rs.length),
+      passHatK: passHatK(byTask),
+      deltaVsFull: shared.length ? pairedDelta(outcomes(model, config, shared), outcomes(model, 'full', shared)) : null,
+      usdPerTask: mean(rs.map(r => r.costUsd)),
+      meanSteps: mean(rs.map(r => r.steps)),
+      meanTokens: mean(rs.map(r => r.usage.promptTokens + r.usage.completionTokens)),
+      p50WallMs: median(rs.map(r => r.wallMs)),
+      bashEditRate: toolEdits + bashEdits ? bashEdits / (toolEdits + bashEdits) : 0,
+      contaminated: rs.filter(r => r.contaminated).length,
+      stopReasons,
+    });
+  }
+
+  const perTask: Record<string, Record<string, number>> = {};
+  for (const t of taskIds) {
+    const cells: Record<string, number> = {};
+    for (const model of models) for (const config of configs) {
+      const rs = records.filter(r => r.taskId === t && r.model === model && r.config === config);
+      if (rs.length) cells[`${model}/${config}`] = rs.filter(r => r.passed).length / rs.length;
+    }
+    perTask[t] = cells;
+  }
+  return { generatedAt: new Date().toISOString(), k, rows, perTask };
+}
+
+/** Highest pass@1 for a model; ties go to the cheaper config. */
+export function bestConfig(d: ReportData, model: string): ReportRow | undefined {
+  return d.rows.filter(r => r.model === model).sort((a, b) => b.pass1.mean - a.pass1.mean || a.usdPerTask - b.usdPerTask)[0];
+}
+
+const pc = (x: number) => `${Math.round(x * 100)}%`;
+const ci = (iv: { lo: number; hi: number }) => `[${Math.round(iv.lo * 100)}–${Math.round(iv.hi * 100)}]`;
+const signed = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x * 100))}`;
+
+export function renderMarkdown(d: ReportData): string {
+  const lines = [
+    `| model | config | pass@1 (95% CI, task bootstrap) | Wilson (naive) | pass^${d.k} | Δ vs full (pp) | $/task | steps | tokens | p50 time | bash-edit % | contaminated |`,
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...d.rows.map(r => `| ${r.model} | ${r.config} | ${pc(r.pass1.mean)} ${ci(r.pass1)} | ${ci(r.pass1Wilson)} | ${pc(r.passHatK)} | ${r.deltaVsFull ? `${signed(r.deltaVsFull.mean)} [${signed(r.deltaVsFull.lo)}, ${signed(r.deltaVsFull.hi)}]` : '—'} | $${r.usdPerTask.toFixed(4)} | ${r.meanSteps.toFixed(1)} | ${fmtTokens(Math.round(r.meanTokens))} | ${fmtDuration(r.p50WallMs)} | ${pc(r.bashEditRate)} | ${r.contaminated} |`),
+  ];
+  const cols = d.rows.map(r => `${r.model}/${r.config}`);
+  lines.push('', `### Per task (trials passed out of ${d.k})`, '', `| task | ${cols.join(' | ')} |`, `|---|${cols.map(() => '---').join('|')}|`);
+  for (const [task, cells] of Object.entries(d.perTask)) {
+    lines.push(`| ${task} | ${cols.map(c => (cells[c] === undefined ? '' : `${Math.round(cells[c]! * d.k)}/${d.k}`)).join(' | ')} |`);
+  }
+  lines.push('', '### Stop reasons', '', ...d.rows.map(r => `- ${r.model}/${r.config}: ${Object.entries(r.stopReasons).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}`));
+  return lines.join('\n') + '\n';
+}
+
+/** The results, drawn for the terminal: one block per model, a CI bar per config. */
+export function renderTerminal(t: Theme, d: ReportData, barWidth = 32): string {
+  const out: string[] = [];
+  const models = [...new Set(d.rows.map(r => r.model))];
+  models.forEach((model, mi) => {
+    const known = MODELS.findIndex(m => m.label === model);
+    const color = t.series(known >= 0 ? known : mi);
+    out.push('', `  ${color('■')} ${t.bold(t.ink(model))}`);
+    const best = bestConfig(d, model);
+    for (const r of d.rows.filter(x => x.model === model)) {
+      let delta = t.ash('     —');
+      if (r.deltaVsFull) {
+        const clear = r.deltaVsFull.hi < 0 || r.deltaVsFull.lo > 0;
+        const paint = clear ? (r.deltaVsFull.mean < 0 ? t.fail : t.pass) : t.ash;
+        delta = paint(`${signed(r.deltaVsFull.mean)}pp`.padStart(6));
+      }
+      const star = r === best ? t.disk(' ★') : '  ';
+      out.push(`  ${t.dust(r.config.padEnd(12))} ${ciBar(t, r.pass1, barWidth, color)} ${t.ink(pc(r.pass1.mean).padStart(4))} ${t.ash(ci(r.pass1).padEnd(9))} ${delta}  ${t.disk(`$${r.usdPerTask.toFixed(4)}`)}${star}`);
+    }
+  });
+  out.push('', `  ${t.ash(`bar: pass@1 · whisker: 95% CI (task bootstrap) · Δ vs full, colored only when its CI excludes 0 · ★ best · k=${d.k}`)}`);
+  return out.join('\n');
+}
