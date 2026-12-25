@@ -32,7 +32,8 @@ export function mergeCidrs(list) {
   for (const { start, end } of merged) {
     let cur = start;
     while (cur <= end) {
-      let size = cur === 0 ? TWO32 : 2 ** Math.min(32, Math.log2(cur & -cur >>> 0 || TWO32));
+      let size = TWO32;
+      while (cur % size !== 0) size /= 2;
       while (cur + size - 1 > end) size /= 2;
       out.push(`${formatIPv4(cur)}/${32 - Math.log2(size)}`);
       cur += size;
