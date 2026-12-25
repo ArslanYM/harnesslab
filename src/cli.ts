@@ -17,7 +17,7 @@ const HELP = `harnesslab: profile which harness settings make a cheap model work
 Commands:
   run --task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]
       [--test-feedback on|off] [--todo on|off] [--tool-repair on|off] [--max-steps N]
-  check-tasks                       verify every fixture: hidden tests fail on repo, pass on solution
+  check-tasks [--only <id>]         verify every fixture: hidden tests fail on repo, pass on solution
   bench   (see: harnesslab bench --help)
   report  --bench-id <id>
   show    <trace.jsonl>
@@ -79,8 +79,9 @@ async function cmdRun(argv: string[]): Promise<void> {
   console.log(`trace: runs/adhoc/traces/${rec.runId}.jsonl  (view with: npm run harnesslab -- show <file>)`);
 }
 
-async function cmdCheckTasks(): Promise<void> {
-  const rows = await checkTasks(TASKS);
+async function cmdCheckTasks(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: { only: { type: 'string' } } });
+  const rows = await checkTasks(TASKS, values.only);
   let bad = 0;
   for (const r of rows) {
     const okRow = r.failsOnRepo && r.passesOnSolution;

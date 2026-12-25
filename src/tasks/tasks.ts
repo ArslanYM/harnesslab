@@ -12,17 +12,19 @@ export function loadTasks(root: string): TaskSpec[] {
   const abs = resolve(root);
   return readdirSync(abs, { withFileTypes: true })
     .filter(d => d.isDirectory() && existsSync(join(abs, d.name, 'task.json')))
-    .map(d => {
-      const dir = join(abs, d.name);
+    .map(d => loadOneTask(abs, d.name))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+export function loadOneTask(root: string, name: string): TaskSpec {
+      const dir = join(resolve(root), name);
       const raw = JSON.parse(readFileSync(join(dir, 'task.json'), 'utf8'));
       for (const k of ['id', 'category', 'prompt', 'visibleTestCmd', 'hiddenTestCmd']) {
         if (typeof raw[k] !== 'string' || !raw[k]) throw new Error(`${dir}/task.json: missing "${k}"`);
       }
       if (!CATEGORIES.includes(raw.category)) throw new Error(`${dir}/task.json: bad category "${raw.category}"`);
-      if (raw.id !== d.name) throw new Error(`${dir}/task.json: id "${raw.id}" must match folder name`);
+      if (raw.id !== name) throw new Error(`${dir}/task.json: id "${raw.id}" must match folder name`);
       return { id: raw.id, category: raw.category, prompt: raw.prompt, visibleTestCmd: raw.visibleTestCmd, hiddenTestCmd: raw.hiddenTestCmd, dir };
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** A fresh temp copy of the task's repo/ — the ONLY thing the agent ever sees. */
@@ -47,9 +49,10 @@ export async function grade(task: TaskSpec, runDir: string): Promise<{ passed: b
 }
 
 /** Sanity check for fixtures: hidden tests must FAIL on the untouched repo and PASS on the reference solution. */
-export async function checkTasks(root: string): Promise<Array<{ id: string; failsOnRepo: boolean; passesOnSolution: boolean }>> {
+export async function checkTasks(root: string, only?: string): Promise<Array<{ id: string; failsOnRepo: boolean; passesOnSolution: boolean }>> {
   const out = [];
-  for (const task of loadTasks(root)) {
+  const tasks = only ? [loadOneTask(root, only)] : loadTasks(root);
+  for (const task of tasks) {
     const plain = await prepareRunDir(task);
     const failsOnRepo = !(await grade(task, plain)).passed;
     const solved = await prepareRunDir(task);
