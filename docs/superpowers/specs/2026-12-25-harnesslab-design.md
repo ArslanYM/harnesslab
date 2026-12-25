@@ -201,3 +201,25 @@ Stack (Claude's call): Vite + TypeScript + three.js, static output, deployable t
 
 ## 11. Left to the builder
 Exact task contents (within the category mix and calibration target), system prompt wording, the CLI library, output truncation limits, the concurrency default, the report's visual formatting, and file names inside `src/`.
+
+## 12. Revision 2 (2026-12-26): positioning as a profiler for cheap models (approved by the author)
+
+A competitor check found that "tunes itself to your repo" (RELAI agent-eval-loop, codeprobe), "a daily-driver agent for cheap models" (OpenCode, Kilo, Cline), "safe on untrusted code" (GitHub Agentic Workflows, Invariant, FIDES) and "PR proof receipts" (Codex, Copilot) are all occupied. **Where this revision conflicts with an earlier section, it overrides it.**
+
+**Positioning:** *"You picked DeepSeek, Qwen or GLM to save money. harnesslab tells you which harness settings make it actually work, with error bars and $/task, then runs with them or exports them to Aider or OpenCode."*
+- **Target user:** people already running cheap or open models through OpenAI-compatible endpoints who suspect their harness holds the model back.
+- **Not:** a Claude Code or Cursor replacement. Interactive chat mode is postponed to after v1.
+
+**Changes:**
+1. **New switch `--tool-repair=on|off`.** When on, malformed tool-call arguments go through a lenient repair step: strip code fences, remove trailing commas, convert single quotes to double quotes, and parse a JSON object embedded in surrounding text. If repair still fails, the error result includes the tool's JSON schema and a valid example, so the model gets one guided retry. When off, the model gets a plain "invalid JSON arguments" error. Traces record `repaired: true|false`.
+2. **The default config set has 6 configs:**
+   - `full`: search-replace, feedback, todo and repair all on
+   - `no-feedback`, `no-todo`, `no-repair`
+   - `whole-edit`
+   - `baseline`: whole, with feedback, todo and repair all off
+3. **Tasks: 24** (6 per category). v1.1 targets 40.
+4. **Pilot gate after 8 tasks:** run `baseline` vs `full` with k = 5 on `deepseek-chat`. If no switch's paired delta has a CI that excludes 0, stop and revisit the tasks or the story before writing the remaining 16 tasks. Record the result in DECISIONS.md.
+5. **Budget:** the full bench is larger now. The dry run decides, and `--max-usd` default is 10. If the estimate is higher, run k = 3 on one model first.
+6. **Stretch goal: `harnesslab export --format aider --from <benchId>`** writes the best config as Aider model settings (`edit_format` and related fields) and documents which switches have no Aider equivalent.
+7. **Comparison rows:** the two DeepSeek models from the author's key. A second cheap model or a Sonnet reference row via OpenRouter is optional, later, and only if the author adds a key.
+8. **The README and the website lead with the positioning sentence** and the "same cheap model, +N points from flags" headline, but only if the data supports it.

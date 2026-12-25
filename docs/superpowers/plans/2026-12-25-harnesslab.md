@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A from-scratch TypeScript coding agent with 3 harness switches, 12 hidden-test fixture tasks, and a bench and report that measure which switches help DeepSeek models. Plus a black-hole-themed project website.
+**Goal:** A from-scratch TypeScript coding agent that profiles cheap models (spec §12), with 4 harness switches, 24 hidden-test fixture tasks, and a bench and report that measure which switches help DeepSeek models. Plus a black-hole-themed project website.
 
 **Architecture:** The agent has a hand-written loop (`runAgent`) over an OpenAI-compatible `ModelClient`. Tools are plain objects behind a `Tool` interface, chosen per `HarnessConfig`. Every run happens in a temp copy of a fixture repo, is graded by hidden tests copied in only afterwards, and is traced to JSONL. The bench plans a task-major matrix, resumes from `results.jsonl`, and the report computes cluster-bootstrap statistics. The report's JSON is also the data source for the website.
 
 **Tech Stack:** Node 22.14 · TypeScript (strict) · `tsx` · `vitest` · `openai` npm client · `node:util` `parseArgs` for the CLI · fixtures in zero-dependency JS ESM with `node --test` · site: Vite + TypeScript + three.js
 
-**Spec:** `docs/superpowers/specs/2026-12-25-harnesslab-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-25-harnesslab-design.md` (§12, Revision 2, overrides earlier sections)
 
 ## Global Constraints
 
@@ -16,7 +16,7 @@
 - Key comes from `HARNESSLAB_API_KEY` (and a gitignored `.env`). It is never in a tool subprocess environment, trace, log or README.
 - Tool subprocess env is an allowlist only: `PATH`, `LANG`, `TMPDIR`, with `HOME` set to the run dir.
 - `bash`: cwd = run dir, 30 s timeout, combined output capped (head + tail), with a denylist (`rm -rf /`, `sudo`, `curl`, `wget`, `ssh`, `git push`, absolute paths outside the run dir, and any reference to `hidden/`, `solution/` or the harnesslab `tasks/` path).
-- `--max-steps` default 25. Bench default k = 3. Budget is enforced: a run **refuses to start** if the estimate exceeds `--max-usd` (default 5).
+- `--max-steps` default 25. Bench default k = 3. Budget is enforced: a run **refuses to start** if the estimate exceeds `--max-usd` (default 10).
 - Fixtures are JavaScript ESM with zero dependencies. Visible tests run with `node --test "test/**/*.test.js"`; hidden tests live in `tasks/<id>/hidden/` and run as `node --test "__hidden__/**/*.test.js"` in the grading dir.
 - A run counts as passed only if the hidden tests exit 0. A contaminated run counts as failed.
 - The bench order is **task-major**.
@@ -73,7 +73,7 @@ export type ToolDef = OpenAI.Chat.ChatCompletionTool;
 export type Source = 'system' | 'user' | 'harness' | `tool:${string}`;
 export interface AgentMessage { source: Source; message: Msg }          // source never sent to the API
 
-export interface HarnessConfig { name: string; edit: 'whole' | 'search-replace'; testFeedback: boolean; todo: boolean; maxSteps: number }
+export interface HarnessConfig { name: string; edit: 'whole' | 'search-replace'; testFeedback: boolean; todo: boolean; toolRepair: boolean; maxSteps: number }
 export interface Price { inputHit: number; inputMiss: number; output: number }   // USD per 1M tokens
 export interface ModelSpec { id: string; label: string; baseURL: string; temperature?: number; price: Price }
 export interface Usage { promptTokens: number; cachedPromptTokens: number; completionTokens: number }
@@ -139,11 +139,10 @@ export interface ReportData { generatedAt: string; k: number; rows: ReportRow[];
   - `costOf(usage: Usage, price: Price): number`
   - `MODELS: ModelSpec[]` and `DEFAULT_CONFIGS: HarnessConfig[]`, both from `harnesslab.config.ts`
 - `DEFAULT_CONFIGS` (names are exact):
-  - `full`: search-replace, feedback on, todo on
-  - `no-feedback`
-  - `no-todo`
-  - `whole-edit`: full but with whole-file edits
-  - `baseline`: whole, off, off
+  - `full`: search-replace, feedback, todo and repair all on
+  - `no-feedback`, `no-todo`, `no-repair`
+  - `whole-edit`
+  - `baseline`: whole, with feedback, todo and repair all off
 
   All have `maxSteps: 25`.
 
@@ -251,13 +250,17 @@ export interface ReportData { generatedAt: string; k: number; rows: ReportRow[];
 
 **Interfaces:**
 - Produces:
-  - `executeToolCall(call: ToolCall, tools: Tool[], ctx: ToolContext, hooks: Hooks, tracer: Tracer): Promise<ToolResult>`. Handles invalid JSON, an unknown tool, a thrown exception, and a `beforeToolCall` deny. Each of these becomes `{isError:true, content:<explanation>}`. It applies `afterToolResult`, truncates to `OUTPUT_CAP`, and traces `tool_call` and `tool_result`.
+  - `repairToolArgs(raw: string): { ok: true; value: Record<string, unknown> } | { ok: false }`
+  - `executeToolCall(call: ToolCall, tools: Tool[], ctx: ToolContext, hooks: Hooks, tracer: Tracer, opts: { toolRepair: boolean }): Promise<ToolResult>`. Handles invalid JSON, an unknown tool, a thrown exception, and a `beforeToolCall` deny. Each of these becomes `{isError:true, content:<explanation>}`. It applies `afterToolResult`, truncates to `OUTPUT_CAP`, and traces `tool_call` and `tool_result`.
   - `snapshotDir(dir: string): Promise<Map<string, string>>`: relative path → sha1, skipping `node_modules` and `.git`.
   - `changedFiles(before: Map<string,string>, after: Map<string,string>): string[]`: added, removed or modified.
   - `buildSystemPrompt(cfg: HarnessConfig, task: TaskSpec): string`. It mentions the visible test command, the available tools, "call finish when done", and the todo instruction only when `cfg.todo` is on.
 
 - [ ] **Step 1: Failing tests:**
-  - `invalid JSON args → isError with "invalid JSON"`
+  - `invalid JSON args, toolRepair off → isError with "invalid JSON"`
+  - `repairToolArgs fixes: code fence, trailing comma, single quotes, JSON embedded in prose`
+  - `toolRepair on, unrepairable → isError containing the tool's schema and an example; trace has repaired:false`
+  - `toolRepair on, repairable → tool runs; trace has repaired:true`
   - `unknown tool → isError listing available tool names`
   - `tool throws → isError, no rethrow`
   - `beforeToolCall deny → tool not run, isError with reason`
@@ -337,9 +340,15 @@ export interface ReportData { generatedAt: string; k: number; rows: ReportRow[];
 - [ ] **Step 4:** Tests pass. Then the author predicts the outcome, and we make the **first real run**: `npx tsx --env-file=.env src/cli.ts run --task date-off-by-one --config full`. Read the trace together.
 - [ ] **Step 5:** Commit. 🎉 Milestone: the agent works end to end.
 
-### Task 9: Remaining 8 fixtures and calibration
+### Task 8b: Pilot gate (spec §12.4)
 
-**Files:** Create `tasks/{money-rounding, pagination-last-page, event-emitter-once, token-bucket, cli-verbose-flag, split-config-module, extract-validators, roman-strict}/`
+- [ ] **Step 1:** Write 4 more fixtures (8 in total, two per category).
+- [ ] **Step 2:** The author predicts, then runs `baseline` vs `full` with k = 5 on `deepseek-chat` for the 8 tasks. Use a temporary script that calls `runAgent` and `grade` directly, or the bench once Task 11 exists. If the bench isn't ready, write a minimal loop in `scripts/pilot.ts`.
+- [ ] **Step 3:** Compute the per-task deltas. If no switch shows an effect whose CI excludes 0, stop and discuss with the author (make the tasks harder, try a weaker model setting, or reframe the story). Record the outcome in DECISIONS.md. Commit.
+
+### Task 9: Remaining 16 fixtures and calibration
+
+**Files:** Create the remaining fixtures under `tasks/` to reach 24 in total, **6 per category**. The names below are the first 12, and the builder adds 3 more per category in the same style.
 
 Category mix (spec 5.4):
 - bug: date-off-by-one, csv-quoted-fields, money-rounding, pagination-last-page
@@ -348,7 +357,7 @@ Category mix (spec 5.4):
 - spec: semver-compare, roman-strict (the full rules are in the prompt; visible tests cover about half)
 
 - [ ] **Step 1:** Write the fixtures.
-- [ ] **Step 2:** `npm run check-tasks`. Expected: 12/12 rows ✓.
+- [ ] **Step 2:** `npm run check-tasks`. Expected: 24/24 rows ✓.
 - [ ] **Step 3:** Calibration: run `baseline` once on all 12 with `deepseek-chat`. Target pass is 30–60%. If it's above 80%, make the hardest tasks harder (more files, subtler spec); if it's below 15%, clarify the prompts. Record the changes in DECISIONS.md.
 - [ ] **Step 4:** Commit.
 
@@ -485,4 +494,8 @@ Category mix (spec 5.4):
 
 ## Execution order
 
-1 → 2 → 3 → 4 → 5 (author) → 6 → 7 (author) → 8 → 9 → 10 (author) → 11 → 12 → 13. **Task W runs in parallel from Task 2 onward**: it touches only `site/` and depends only on the `ReportData` type.
+1 → 2 → 3 → 4 → 5 (author) → 6 → 7 (author) → 8 → 8b (pilot gate) → 9 → 10 (author) → 11 → 12 → 13. **Task W runs in parallel from Task 2 onward**: it touches only `site/` and depends only on the `ReportData` type.
+
+### Task 14 (stretch): `harnesslab export --format aider`
+
+- [ ] Map the best config from a bench to Aider model settings (`edit_format: diff` for search-replace, `whole` for whole-edit). Unmapped switches (todo, feedback, repair) are listed as comments. Test: a fixture `ReportData` produces the expected YAML. Commit.
