@@ -6,3 +6,4 @@ runs/
 !.env.example
 .DS_Store
 site/dist/
+.superpowers/
