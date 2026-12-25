@@ -60,12 +60,20 @@ export async function runOne(o: RunOneOptions): Promise<RunRecord> {
   }
   const wallMs = Date.now() - started;
 
-  const graded = await grade(o.task, runDir);
-  const contaminated = isContaminated(readTrace(traceFile), contaminationMarkers(o.tasksRoot));
-  const passed = graded.passed && !contaminated;
+  // Grading, the contamination check and cleanup must always happen: a crash here must not hide cost or leak temp dirs.
+  let passed = false, contaminated = false, gradeOutput = '';
+  try {
+    const graded = await grade(o.task, runDir);
+    gradeOutput = graded.output;
+    contaminated = isContaminated(readTrace(traceFile), contaminationMarkers(o.tasksRoot));
+    passed = graded.passed && !contaminated;
+  } catch (e) {
+    gradeOutput = `grading crashed: ${(e as Error).message}`;
+  } finally {
+    rmSync(runDir, { recursive: true, force: true });
+  }
   const costUsd = costOf(outcome.usage, o.model.price);
-  tracer.event('run_end', { runId, passed, contaminated, stopReason: outcome.stopReason, steps: outcome.steps, usage: outcome.usage, costUsd, wallMs, gradeOutput: capOutput(graded.output) });
-  rmSync(runDir, { recursive: true, force: true });
+  tracer.event('run_end', { runId, passed, contaminated, stopReason: outcome.stopReason, steps: outcome.steps, usage: outcome.usage, costUsd, wallMs, gradeOutput: capOutput(gradeOutput) });
 
   return {
     benchId: o.benchId, runId, taskId: o.task.id, model: o.model.label, config: o.config.name, trial: o.trial,

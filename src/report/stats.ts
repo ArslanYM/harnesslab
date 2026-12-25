@@ -49,32 +49,30 @@ function percentile(sorted: number[], q: number): number {
  * so correlated trials don't masquerade as independent evidence.
  */
 export function clusterBootstrap(byTask: number[][], iters = 2000, seed = 1): Interval {
-  if (byTask.length === 0) return { mean: 0, lo: 0, hi: 1 };
-  const all = byTask.flat();
-  const m = mean(all);
+  // Each task counts once: its pass rate is the mean of its trials. Tasks with no trials are skipped.
+  const rates = byTask.filter(t => t.length > 0).map(mean);
+  if (rates.length === 0) return { mean: 0, lo: 0, hi: 1 };
   const rand = rng(seed);
   const stats: number[] = [];
   for (let i = 0; i < iters; i++) {
-    let sum = 0, count = 0;
-    for (let j = 0; j < byTask.length; j++) {
-      const task = byTask[Math.floor(rand() * byTask.length)]!;
-      for (const x of task) { sum += x; count++; }
-    }
-    stats.push(count ? sum / count : 0);
+    let sum = 0;
+    for (let j = 0; j < rates.length; j++) sum += rates[Math.floor(rand() * rates.length)]!;
+    stats.push(sum / rates.length);
   }
   stats.sort((a, b) => a - b);
-  return { mean: m, lo: percentile(stats, 0.025), hi: percentile(stats, 0.975) };
+  return { mean: mean(rates), lo: percentile(stats, 0.025), hi: percentile(stats, 0.975) };
 }
 
-/** pass^k: the share of tasks where EVERY trial passed (reliability, not luck). */
-export function passHatK(byTask: number[][]): number {
+/** pass^k: the share of tasks where EVERY trial passed (reliability, not luck). A task with fewer than k trials can't qualify. */
+export function passHatK(byTask: number[][], k = 1): number {
   if (byTask.length === 0) return 0;
-  return byTask.filter(t => t.length > 0 && t.every(x => x === 1)).length / byTask.length;
+  return byTask.filter(t => t.length >= Math.max(1, k) && t.every(x => x === 1)).length / byTask.length;
 }
 
 /** Paired difference a − b, per task (same task index = same task), bootstrapped over tasks. */
 export function pairedDelta(a: number[][], b: number[][], iters = 2000, seed = 1): Interval {
-  const n = Math.min(a.length, b.length);
+  if (a.length !== b.length) throw new Error(`pairedDelta needs the same tasks on both sides (${a.length} vs ${b.length})`);
+  const n = a.length;
   const diffs = Array.from({ length: n }, (_, i) => mean(a[i]!) - mean(b[i]!));
   if (n === 0) return { mean: 0, lo: 0, hi: 0 };
   const rand = rng(seed);

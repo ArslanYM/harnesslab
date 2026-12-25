@@ -1,5 +1,5 @@
 // Task 1 spike (throwaway): does DeepSeek tool calling work, and what do responses look like?
-// Run: npx tsx --env-file=.env scripts/spike.ts
+// Run: npx tsx --env-file=.env scripts/spike.ts   (throwaway; the CLI itself reads .env without --env-file)
 import OpenAI from 'openai';
 
 const client = new OpenAI({ apiKey: process.env.HARNESSLAB_API_KEY, baseURL: 'https://api.deepseek.com' });

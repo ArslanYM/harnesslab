@@ -56,6 +56,8 @@ export interface TaskSpec {
   prompt: string;
   visibleTestCmd: string;
   hiddenTestCmd: string;
+  /** How many hidden tests the reference solution passes. Grading requires exactly this many passes (stops exit-0 tricks). */
+  hiddenTestCount?: number;
   /** Absolute path of tasks/<id>. */
   dir: string;
 }
@@ -97,4 +99,6 @@ export interface ReportData {
   rows: ReportRow[];
   /** perTask[taskId]["model/config"] = pass rate */
   perTask: Record<string, Record<string, number>>;
+  /** perTaskCounts[taskId]["model/config"] = trials passed / trials scored (error runs excluded) */
+  perTaskCounts: Record<string, Record<string, { passed: number; n: number }>>;
 }

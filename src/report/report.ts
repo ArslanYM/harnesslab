@@ -18,9 +18,11 @@ function orderBy(items: string[], known: string[]): string[] {
   return [...items].sort((a, b) => idx(a) - idx(b));
 }
 
-export function buildReport(records: RunRecord[], k: number): ReportData {
-  const models = orderBy([...new Set(records.map(r => r.model))], MODELS.map(m => m.label));
-  const configs = orderBy([...new Set(records.map(r => r.config))], DEFAULT_CONFIGS.map(c => c.name));
+export function buildReport(all: RunRecord[], k: number): ReportData {
+  // Error runs (API outage, crash) say nothing about the model: they count in stopReasons, not in pass rates.
+  const records = all.filter(r => r.stopReason !== 'error');
+  const models = orderBy([...new Set(all.map(r => r.model))], MODELS.map(m => m.label));
+  const configs = orderBy([...new Set(all.map(r => r.config))], DEFAULT_CONFIGS.map(c => c.name));
   const taskIds = [...new Set(records.map(r => r.taskId))].sort();
 
   const outcomes = (model: string, config: string, tasks: string[]) =>
@@ -32,7 +34,8 @@ export function buildReport(records: RunRecord[], k: number): ReportData {
   const rows: ReportRow[] = [];
   for (const model of models) for (const config of configs) {
     const rs = records.filter(r => r.model === model && r.config === config);
-    if (!rs.length) continue;
+    const errors = all.filter(r => r.model === model && r.config === config && r.stopReason === 'error').length;
+    if (!rs.length && !errors) continue;
     const tasksHere = taskIds.filter(t => rs.some(r => r.taskId === t));
     const byTask = outcomes(model, config, tasksHere);
     const passes = rs.filter(r => r.passed).length;
@@ -41,11 +44,12 @@ export function buildReport(records: RunRecord[], k: number): ReportData {
     const shared = config === 'full' ? [] : tasksHere.filter(t => records.some(r => r.model === model && r.config === 'full' && r.taskId === t));
     const stopReasons: Record<StopReason, number> = { finish: 0, no_tool_call: 0, max_steps: 0, error: 0 };
     for (const r of rs) stopReasons[r.stopReason]++;
+    stopReasons.error += errors;
     rows.push({
       model, config, n: rs.length, tasks: tasksHere.length,
       pass1: clusterBootstrap(byTask),
       pass1Wilson: wilson(passes, rs.length),
-      passHatK: passHatK(byTask),
+      passHatK: passHatK(byTask, k),
       deltaVsFull: shared.length ? pairedDelta(outcomes(model, config, shared), outcomes(model, 'full', shared)) : null,
       usdPerTask: mean(rs.map(r => r.costUsd)),
       meanSteps: mean(rs.map(r => r.steps)),
@@ -58,20 +62,28 @@ export function buildReport(records: RunRecord[], k: number): ReportData {
   }
 
   const perTask: Record<string, Record<string, number>> = {};
+  const perTaskCounts: Record<string, Record<string, { passed: number; n: number }>> = {};
   for (const t of taskIds) {
     const cells: Record<string, number> = {};
+    const counts: Record<string, { passed: number; n: number }> = {};
     for (const model of models) for (const config of configs) {
       const rs = records.filter(r => r.taskId === t && r.model === model && r.config === config);
-      if (rs.length) cells[`${model}/${config}`] = rs.filter(r => r.passed).length / rs.length;
+      if (!rs.length) continue;
+      const passed = rs.filter(r => r.passed).length;
+      cells[`${model}/${config}`] = passed / rs.length;
+      counts[`${model}/${config}`] = { passed, n: rs.length };
     }
     perTask[t] = cells;
+    perTaskCounts[t] = counts;
   }
-  return { generatedAt: new Date().toISOString(), k, rows, perTask };
+  return { generatedAt: new Date().toISOString(), k, rows, perTask, perTaskCounts };
 }
 
-/** Highest pass@1 for a model; ties go to the cheaper config. */
+/** Highest pass@1 for a model among its most complete configs (a half-run config can't win); ties go to the cheaper one. */
 export function bestConfig(d: ReportData, model: string): ReportRow | undefined {
-  return d.rows.filter(r => r.model === model).sort((a, b) => b.pass1.mean - a.pass1.mean || a.usdPerTask - b.usdPerTask)[0];
+  const rows = d.rows.filter(r => r.model === model);
+  const full = Math.max(0, ...rows.map(r => r.n));
+  return rows.filter(r => r.n === full && r.n > 0).sort((a, b) => b.pass1.mean - a.pass1.mean || a.usdPerTask - b.usdPerTask)[0];
 }
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
@@ -85,9 +97,9 @@ export function renderMarkdown(d: ReportData): string {
     ...d.rows.map(r => `| ${r.model} | ${r.config} | ${pc(r.pass1.mean)} ${ci(r.pass1)} | ${ci(r.pass1Wilson)} | ${pc(r.passHatK)} | ${r.deltaVsFull ? `${signed(r.deltaVsFull.mean)} [${signed(r.deltaVsFull.lo)}, ${signed(r.deltaVsFull.hi)}]` : '—'} | $${r.usdPerTask.toFixed(4)} | ${r.meanSteps.toFixed(1)} | ${fmtTokens(Math.round(r.meanTokens))} | ${fmtDuration(r.p50WallMs)} | ${pc(r.bashEditRate)} | ${r.contaminated} |`),
   ];
   const cols = d.rows.map(r => `${r.model}/${r.config}`);
-  lines.push('', `### Per task (trials passed out of ${d.k})`, '', `| task | ${cols.join(' | ')} |`, `|---|${cols.map(() => '---').join('|')}|`);
-  for (const [task, cells] of Object.entries(d.perTask)) {
-    lines.push(`| ${task} | ${cols.map(c => (cells[c] === undefined ? '' : `${Math.round(cells[c]! * d.k)}/${d.k}`)).join(' | ')} |`);
+  lines.push('', '### Per task (trials passed / trials scored)', '', `| task | ${cols.join(' | ')} |`, `|---|${cols.map(() => '---').join('|')}|`);
+  for (const [task, cells] of Object.entries(d.perTaskCounts)) {
+    lines.push(`| ${task} | ${cols.map(c => (cells[c] ? `${cells[c]!.passed}/${cells[c]!.n}` : '')).join(' | ')} |`);
   }
   lines.push('', '### Stop reasons', '', ...d.rows.map(r => `- ${r.model}/${r.config}: ${Object.entries(r.stopReasons).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}`));
   return lines.join('\n') + '\n';

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { resolveInside } from '../src/agent/tools/paths.ts';
@@ -25,6 +25,23 @@ describe('resolveInside', () => {
   it('rejects ../ escapes and absolute paths outside', () => {
     expect(() => resolveInside(ctx.runDir, '../x')).toThrow('path escapes run dir');
     expect(() => resolveInside(ctx.runDir, '/etc/passwd')).toThrow('path escapes run dir');
+  });
+  it('rejects a symlink that points outside the run dir', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'hl-outside-'));
+    writeFileSync(join(outside, 'secret.txt'), 'nope');
+    symlinkSync(outside, join(ctx.runDir, 'escape'));
+    expect(() => resolveInside(ctx.runDir, 'escape/secret.txt')).toThrow(/symlink/);
+  });
+  it('rejects a dangling symlink (writing through it would create a file outside)', () => {
+    const target = join(mkdtempSync(join(tmpdir(), 'hl-outside-')), 'new.txt');
+    symlinkSync(target, join(ctx.runDir, 'evil'));
+    expect(() => resolveInside(ctx.runDir, 'evil')).toThrow(/symlink/);
+    expect(existsSync(target)).toBe(false);
+  });
+  it('allows symlinks that stay inside', () => {
+    mkdirSync(join(ctx.runDir, 'src'));
+    symlinkSync(join(ctx.runDir, 'src'), join(ctx.runDir, 'alias'));
+    expect(resolveInside(ctx.runDir, 'alias/a.js')).toBe(join(ctx.runDir, 'alias/a.js'));
   });
 });
 

@@ -8,7 +8,7 @@ Open Claude Code in this folder. `CLAUDE.md` puts it in teaching mode: it explai
 
 ```bash
 npm install
-npm test            # 40 tests fail on purpose; they're all in your three files
+npm test            # 43 tests fail on purpose; they're all in your three files
 npm run harnesslab -- --help
 npm run harnesslab -- check-tasks
 ```
@@ -21,7 +21,7 @@ The warm-up: one formula, written out in the comments. It gives a confidence int
 npx vitest run tests/stats.test.ts
 ```
 
-Done when stats is 14/14. Bonus: `tests/report.test.ts` goes green too (8 tests), because the report uses your function.
+Done when stats is 14/14. Bonus: `tests/report.test.ts` goes green too (11 tests), because the report uses your function.
 
 ## 2. `applyEdit()` in `src/agent/tools/edit-match.ts` (≈30 min)
 
@@ -31,7 +31,7 @@ The search-replace edit: find `oldStr` exactly once in a file and replace it. Yo
 npx vitest run tests/edit-match.test.ts tests/tools.test.ts
 ```
 
-Done when edit-match is 8/8 and tools is 38/38. Think about this: why is "found twice" an error instead of "replace the first one"?
+Done when edit-match.test.ts and tools.test.ts are all green. Think about this: why is "found twice" an error instead of "replace the first one"?
 
 ## 3. `runAgent()` in `src/agent/loop.ts` (≈1–2 h, the main event)
 

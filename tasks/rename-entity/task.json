@@ -3,5 +3,6 @@
   "category": "refactor",
   "prompt": "Refactor: product has renamed \"customers\" to \"accounts\". Please rename the model across the codebase.\n\n1. Create src/account.js containing the code from src/customer.js with the functions renamed:\n   - createCustomer -> createAccount\n   - customerDisplayName -> accountDisplayName\n   - findCustomerByEmail -> findAccountByEmail\n   - isCustomerActive -> isAccountActive\n   Behaviour stays identical, except that the error thrown by createAccount for a missing/blank name now reads `account name is required` (was `customer name is required`).\n2. Turn src/customer.js into a thin deprecated shim that re-exports the four old names from ./account.js, so existing imports keep working. Each old export must be the exact same function object as its new counterpart (e.g. `createCustomer === createAccount`), not a wrapper or a copy.\n3. Update every other module in src/ to import from ./account.js; no module other than customer.js itself may import from ./customer.js anymore. invoiceHeader in src/billing.js must produce exactly the same output as before.\n4. In src/report.js rename `summarizeCustomers` to `summarizeAccounts`, and change its wording from customer/customers to account/accounts (keeping the same singular/plural rule), e.g. `2 active of 3 accounts`, `1 active of 1 account`.",
   "visibleTestCmd": "node --test \"test/**/*.test.js\"",
-  "hiddenTestCmd": "node --test \"__hidden__/**/*.test.js\""
+  "hiddenTestCmd": "node --test \"__hidden__/**/*.test.js\"",
+  "hiddenTestCount": 7
 }

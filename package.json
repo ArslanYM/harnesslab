@@ -9,7 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "harnesslab": "tsx --env-file=.env src/cli.ts"
+    "harnesslab": "tsx src/cli.ts"
   },
   "keywords": [],
   "author": "",

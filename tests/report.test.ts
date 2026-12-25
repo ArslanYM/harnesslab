@@ -72,3 +72,25 @@ describe('buildReport (needs AUTHOR Task 10)', () => {
     expect(s).toContain('75%');
   });
 });
+
+describe('buildReport robustness (needs AUTHOR Task 10)', () => {
+  it('error runs are left out of pass rates but counted in stop reasons', () => {
+    const rs = [rec('t1', 'm', 'full', 0, true), rec('t1', 'm', 'full', 1, false, { stopReason: 'error' })];
+    const row = buildReport(rs, 2).rows[0]!;
+    expect(row.n).toBe(1);
+    expect(row.pass1.mean).toBe(1);
+    expect(row.stopReasons.error).toBe(1);
+  });
+  it('per-task markdown prints passed/n from real counts, not a rounded fraction', () => {
+    const rs = [rec('t1', 'm', 'full', 0, true), rec('t1', 'm', 'full', 1, false)];
+    expect(renderMarkdown(buildReport(rs, 3))).toContain('| t1 | 1/2 |');
+  });
+  it('bestConfig ignores configs with fewer runs than the most complete one', () => {
+    const rs = [
+      rec('t1', 'm', 'full', 0, true), rec('t1', 'm', 'full', 1, false), rec('t2', 'm', 'full', 0, true), rec('t2', 'm', 'full', 1, false),
+      rec('t1', 'm', 'baseline', 0, true),
+    ];
+    expect(bestConfig(buildReport(rs, 2), 'm')!.config).toBe('full');
+  });
+});
+

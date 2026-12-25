@@ -8,7 +8,8 @@ import { DEFAULT_CONFIGS, MODELS, findConfig, findModel } from '../harnesslab.co
 import type { HarnessConfig, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
-import { BudgetError, readResults, runBench } from './runner/bench.ts';
+import { BudgetError, inMatrix, latestPerCell, readResults, runBench, type BenchMeta } from './runner/bench.ts';
+import { sandboxAvailable } from './util/sandbox.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
 import { readTrace } from './trace/tracer.ts';
 import { toAiderYaml } from './export/aider.ts';
@@ -49,8 +50,17 @@ function help(): string {
   ].join('\n');
 }
 
+/**
+ * The key is read from .env by this process only. It is never put into any environment (no `--env-file`,
+ * no process.env), so no subprocess and no `ps -E` can see it. An exported HARNESSLAB_API_KEY also works.
+ */
 function apiKey(): string {
-  const k = process.env.HARNESSLAB_API_KEY;
+  let k = process.env.HARNESSLAB_API_KEY;
+  const envFile = join(ROOT, '.env');
+  if (!k && existsSync(envFile)) {
+    const line = readFileSync(envFile, 'utf8').split('\n').find(l => /^\s*HARNESSLAB_API_KEY\s*=/.test(l));
+    k = line?.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+  }
   if (!k) { console.error(t.fail('HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).')); process.exit(2); }
   return k;
 }
@@ -62,12 +72,22 @@ const onOff = (v: string | undefined, name: string): boolean | undefined => {
 };
 const list = (v: string | undefined) => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : undefined);
 const label = (s: string) => t.ash(s.padEnd(8));
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
+const posInt = (v: string | undefined, name: string) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a whole number ≥ 1 (got "${v}")`);
+  return n;
+};
+const sandboxLine = () => (sandboxAvailable()
+  ? `${t.pass('●')} ${t.ink('sandbox-exec')} ${t.ash('· no network · no home dir · no other runs')}`
+  : `${t.fail('○ none')} ${t.fail('· the agent can read hidden tests; results are not trustworthy')}`);
 
 function printRunHeader(title: string, taskId: string, category: string, model: string, config: HarnessConfig): void {
   console.log('\n' + header(t, title) + '\n');
   console.log(`  ${label('task')} ${t.ink(taskId)} ${t.ash(`· ${category}`)}`);
   console.log(`  ${label('model')} ${t.ink(model)}`);
-  console.log(`  ${label('harness')} ${switchPills(t, config)}  ${t.ash(`· max ${config.maxSteps} steps`)}\n`);
+  console.log(`  ${label('harness')} ${switchPills(t, config)}  ${t.ash(`· max ${config.maxSteps} steps`)}`);
+  console.log(`  ${label('sandbox')} ${sandboxLine()}\n`);
 }
 
 /** Turns trace events into step-log lines; the model_call event carries the step number. */
@@ -101,7 +121,7 @@ async function cmdRun(argv: string[]): Promise<void> {
     ...(tf !== undefined && { testFeedback: tf }),
     ...(todo !== undefined && { todo }),
     ...(repair !== undefined && { toolRepair: repair }),
-    ...(values['max-steps'] && { maxSteps: Number(values['max-steps']) }),
+    ...(values['max-steps'] && { maxSteps: posInt(values['max-steps'], 'max-steps') }),
   };
   const model = findModel(values.model!);
   printRunHeader('run', task.id, task.category, model.label, config);
@@ -118,16 +138,16 @@ async function cmdRun(argv: string[]): Promise<void> {
 
 // ── check-tasks ─────────────────────────────────────────────────────────────
 async function cmdCheckTasks(argv: string[]): Promise<void> {
-  const { values } = parseArgs({ args: argv, options: { only: { type: 'string' } } });
+  const { values } = parseArgs({ args: argv, options: { only: { type: 'string' }, 'write-counts': { type: 'boolean', default: false } } });
   console.log('\n' + header(t, 'check-tasks') + '\n');
-  const rows = await checkTasks(TASKS, values.only);
+  const rows = await checkTasks(TASKS, values.only, { writeCounts: values['write-counts'] });
   const categories = new Map(loadTasks(TASKS).map(x => [x.id, x.category]));
   const mark = (ok: boolean) => (ok ? t.pass('✓') : t.fail('✗'));
   let bad = 0;
   for (const r of rows) {
     const ok = r.failsOnRepo && r.passesOnSolution;
     if (!ok) bad++;
-    console.log(`  ${mark(ok)} ${t.ink(r.id.padEnd(24))} ${t.ash((categories.get(r.id) ?? '').padEnd(10))} ${t.ash('fails on repo')} ${mark(r.failsOnRepo)}   ${t.ash('passes on solution')} ${mark(r.passesOnSolution)}`);
+    console.log(`  ${mark(ok)} ${t.ink(r.id.padEnd(24))} ${t.ash((categories.get(r.id) ?? '').padEnd(10))} ${t.ash('fails on repo')} ${mark(r.failsOnRepo)}   ${t.ash('passes on solution')} ${mark(r.passesOnSolution)}   ${t.ash(`${r.hiddenTests ?? '?'} hidden tests`)}`);
   }
   const summary = `${rows.length - bad}/${rows.length} fixtures valid`;
   console.log(`\n  ${bad ? t.fail(summary) : t.pass(summary)}\n`);
@@ -135,7 +155,7 @@ async function cmdCheckTasks(argv: string[]): Promise<void> {
 }
 
 // ── bench ───────────────────────────────────────────────────────────────────
-const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
 
 async function cmdBench(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: {
@@ -148,29 +168,36 @@ async function cmdBench(argv: string[]): Promise<void> {
   const all = loadTasks(TASKS);
   const wanted = list(values.tasks);
   const tasks = wanted ? wanted.map(id => { const x = all.find(y => y.id === id); if (!x) throw new Error(`unknown task "${id}"`); return x; }) : all;
-  const k = Number(values.k), concurrency = Number(values.concurrency), maxUsd = Number(values['max-usd']);
-  if (!(k >= 1) || !(concurrency >= 1) || !(maxUsd > 0)) throw new Error('--k and --concurrency must be ≥ 1, --max-usd > 0');
+  const k = posInt(values.k, 'k'), concurrency = posInt(values.concurrency, 'concurrency'), maxUsd = Number(values['max-usd']);
+  if (!(maxUsd > 0)) throw new Error('--max-usd must be a positive number');
   const benchId = values['bench-id'] ?? `bench-${stamp()}`;
+  if (!SAFE_ID.test(benchId)) throw new Error('--bench-id may use letters, digits, ".", "_" and "-" only');
   const dryRun = values['dry-run']!;
+  if (!dryRun && !sandboxAvailable() && process.env.HARNESSLAB_NO_SANDBOX !== '1') {
+    throw new Error('no OS sandbox on this platform (macOS sandbox-exec), so the agent could read hidden tests. Set HARNESSLAB_NO_SANDBOX=1 to run anyway; results are then not trustworthy.');
+  }
 
   console.log('\n' + header(t, dryRun ? 'bench · dry run' : 'bench') + '\n');
   const live = process.stdout.isTTY;
   let lastLogged = 0;
+  let stoppedEarly: 'budget' | 'errors' | undefined;
   try {
     const records = await runBench({
       benchId, runsDir: RUNS, tasks, models, configs, k, concurrency, maxUsd, dryRun,
       apiKey: dryRun ? '' : apiKey(), tasksRoot: TASKS,
       onPlan: p => {
-        const over = p.estimateUsd > maxUsd;
+        const over = p.spentUsd + p.estimateUsd > maxUsd;
         console.log(box(t, [
           `${label('bench')} ${t.ink(benchId)}`,
           `${label('matrix')} ${t.ink(String(tasks.length))} ${t.ash('tasks ×')} ${t.ink(String(models.length))} ${t.ash('models ×')} ${t.ink(String(configs.length))} ${t.ash('configs ×')} ${t.ink(`k=${k}`)} ${t.ash('=')} ${t.ink(String(p.cells))} ${t.ash('runs')}`,
           `${label('to run')} ${t.ink(String(p.todo))}${p.todo < p.cells ? t.ash(`  (${p.cells - p.todo} already in results.jsonl, resuming)`) : ''}`,
           `${label('models')} ${models.map(m => t.series(MODELS.indexOf(m))(m.label)).join(t.ash(' · '))}`,
           `${label('configs')} ${configs.map(c => t.dust(c.name)).join(t.ash(' · '))}`,
-          `${label('estimate')} ${t.disk(`~$${p.estimateUsd.toFixed(2)}`)} ${t.ash(`(peak prices) · budget $${maxUsd.toFixed(2)}`)} ${over ? t.fail('✗ over budget') : t.pass('✓')}`,
+          `${label('estimate')} ${t.disk(`~$${p.estimateUsd.toFixed(2)}`)}${p.spentUsd > 0 ? t.ash(` + $${p.spentUsd.toFixed(2)} already spent`) : ''} ${t.ash(`(peak prices) · budget $${maxUsd.toFixed(2)}`)} ${over ? t.fail('✗ over budget') : t.pass('✓')}`,
+          `${label('sandbox')} ${sandboxLine()}`,
         ]) + '\n');
       },
+      onStop: reason => { stoppedEarly = reason; },
       onProgress: p => {
         const r = p.last!;
         const line = progressLine(t, p);
@@ -184,6 +211,9 @@ async function cmdBench(argv: string[]): Promise<void> {
       },
     });
     if (dryRun) { console.log(`  ${t.ash('dry run: nothing was called. Drop --dry-run to start.')}\n`); return; }
+    if (stoppedEarly === 'budget') console.log(`\n  ${t.fail('⚠ stopped early: the next runs would pass --max-usd.')} ${t.ash('Re-run the same command with a higher --max-usd to resume.')}`);
+    if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')} ${t.ash('Check the key and the provider status, then re-run the same command; error runs are retried.')}`);
+    if (stoppedEarly) process.exitCode = 4;
     if (records.length) writeReport(benchId);
   } catch (e) {
     if (e instanceof BudgetError) {
@@ -198,7 +228,7 @@ async function cmdBench(argv: string[]): Promise<void> {
 // ── report ──────────────────────────────────────────────────────────────────
 function newestBench(): string {
   if (!existsSync(RUNS)) throw new Error('no runs/ yet. Run a bench first.');
-  const ids = readdirSync(RUNS).filter(d => d !== 'adhoc' && existsSync(join(RUNS, d, 'results.jsonl')))
+  const ids = readdirSync(RUNS).filter(d => d !== 'adhoc' && existsSync(join(RUNS, d, 'results.jsonl')) && readResults(join(RUNS, d, 'results.jsonl')).length > 0)
     .sort((a, b) => statSync(join(RUNS, b, 'results.jsonl')).mtimeMs - statSync(join(RUNS, a, 'results.jsonl')).mtimeMs);
   if (!ids.length) throw new Error('no bench results in runs/. Run a bench first.');
   return ids[0]!;
@@ -206,10 +236,14 @@ function newestBench(): string {
 
 function loadBench(benchId: string): { records: RunRecord[]; k: number } {
   const dir = join(RUNS, benchId);
-  const records = readResults(join(dir, 'results.jsonl'));
+  if (!SAFE_ID.test(benchId) || !existsSync(dir)) throw new Error(`no bench "${benchId}" in ${rel(RUNS)}`);
+  // One record per cell (a retried error is superseded), and only cells in the bench's own matrix.
+  let records = latestPerCell(readResults(join(dir, 'results.jsonl')));
+  const metaFile = join(dir, 'bench.json');
+  const meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')) as BenchMeta : undefined;
+  if (meta) records = inMatrix(records, meta);
   if (!records.length) throw new Error(`no results in ${rel(dir)}`);
-  const meta = existsSync(join(dir, 'bench.json')) ? JSON.parse(readFileSync(join(dir, 'bench.json'), 'utf8')) as { k?: number } : {};
-  return { records, k: meta.k ?? Math.max(...records.map(r => r.trial)) + 1 };
+  return { records, k: meta?.k ?? Math.max(...records.map(r => r.trial)) + 1 };
 }
 
 function writeReport(benchId: string): void {

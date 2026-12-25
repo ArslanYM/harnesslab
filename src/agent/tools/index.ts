@@ -1,10 +1,10 @@
 // The agent's tools. Each is a plain object: a JSON-schema definition the model sees + a run() we execute.
-import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { HarnessConfig, Tool, ToolContext, ToolDef, ToolResult } from '../../types.ts';
 import { resolveInside } from './paths.ts';
-import { checkCommand, safeEnv } from './bash-guard.ts';
+import { checkCommand } from './bash-guard.ts';
+import { runCommand } from '../../util/exec.ts';
 import { applyEdit } from './edit-match.ts';
 
 export const OUTPUT_CAP = 8000;
@@ -66,22 +66,9 @@ const bashTool: Tool = {
     const decision = checkCommand(command, ctx);
     if (decision.kind === 'deny') return err(`command denied: ${decision.reason}`);
     const timeout = bashTimeoutOverride ?? BASH_TIMEOUT_MS;
-    return new Promise<ToolResult>(resolve => {
-      // detached → own process group, so on timeout we can kill the command AND its children.
-      const child = spawn('bash', ['-c', command], { cwd: ctx.runDir, env: safeEnv(ctx.runDir), detached: true });
-      let out = '';
-      let timedOut = false;
-      const onData = (d: Buffer) => { out += d.toString(); if (out.length > OUTPUT_CAP * 20) out = out.slice(0, OUTPUT_CAP) + out.slice(-OUTPUT_CAP); };
-      child.stdout.on('data', onData);
-      child.stderr.on('data', onData);
-      const timer = setTimeout(() => { timedOut = true; try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* already gone */ } }, timeout);
-      child.on('close', code => {
-        clearTimeout(timer);
-        if (timedOut) resolve(err(`command timed out after ${timeout / 1000}s and was killed\n${capOutput(out)}`));
-        else resolve(ok(`exit code: ${code ?? 'unknown'}\n${capOutput(out)}`));
-      });
-      child.on('error', e => { clearTimeout(timer); resolve(err(`failed to start command: ${e.message}`)); });
-    });
+    const r = await runCommand(command, ctx.runDir, timeout);
+    if (r.timedOut) return err(`command timed out after ${timeout / 1000}s and was killed\n${capOutput(r.output)}`);
+    return ok(`exit code: ${r.code ?? 'unknown'}\n${capOutput(r.output)}`);
   },
 };
 

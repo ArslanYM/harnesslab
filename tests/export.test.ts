@@ -28,4 +28,8 @@ describe('toAiderYaml', () => {
     expect(y).toMatch(/^#\s+- todo/m);
     expect(y.split('\n').filter(l => l && !l.startsWith('#')).every(l => /^[a-z-]+: /.test(l))).toBe(true);
   });
+  it('notes thinking mode, which Aider config cannot express directly', () => {
+    const y = toAiderYaml({ model: findModel('deepseek-flash-think'), config: findConfig('full'), row, testCmd: 'npm test' });
+    expect(y).toMatch(/^#\s+- thinking mode ON/m);
+  });
 });

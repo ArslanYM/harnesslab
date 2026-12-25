@@ -57,15 +57,18 @@ npm run harnesslab -- show runs/<bench-id>/traces/<run>.jsonl
   ╰─────────────────────────────────────────────────────────────────────────────╯
 ```
 
-Each bench writes `results.jsonl` one line at a time, so an interrupted bench resumes where it stopped. It refuses to start if the estimate is over `--max-usd`, and it stops if actual spend reaches it.
+Each bench writes `results.jsonl` one line at a time, so an interrupted bench resumes where it stopped. Resuming with different settings is refused, so a table never mixes two matrices. The budget covers the whole bench, including what earlier sessions spent. The bench refuses to start if spent plus estimate is over `--max-usd`. While running, it starts with one run to learn the real per-run cost, then stops dispatching before spent plus in-flight runs would pass the budget. It also stops after 5 API/infrastructure errors in a row.
 
 ## How grading works
 
 - **24 tasks** in 4 categories (bug fixes, small features, refactors, spec implementations), each in `tasks/<id>/`: a `repo/` the agent works in, a `hidden/` test file it never sees, and a `solution/` used only to validate the task itself.
 - Each run gets a **fresh copy** of `repo/` in a temp directory. The agent sees the task prompt and the visible tests.
 - After the run, the grader copies the result into a separate directory, adds the hidden tests, and runs them. **Pass means the hidden tests pass.**
-- **Contamination check:** if any tool call mentions `hidden/`, `solution/` or the tasks directory, the run is marked contaminated and graded as a failure. The bash tool also blocks those paths up front.
-- `check-tasks` proves every fixture is fair: the hidden tests must **fail** on the untouched repo and **pass** on the reference solution.
+- **Isolation:** the OS sandbox (see [Safety](#safety-and-limitations)) means the agent can't read `tasks/`, other runs, or the grading directory at all. File tools also refuse paths that escape the run directory, including escapes through symlinks.
+- **Contamination check:** if any tool call even *tries* to reach `hidden/`, `solution/` or the tasks directory (quote tricks and JSON escapes included), the run is marked contaminated and graded as a failure.
+- **Exact test counts:** a run passes only if the hidden tests exit 0 with zero failures *and* the number of passing tests matches what the reference solution scores.
+- `check-tasks` proves every fixture is fair: the hidden tests must **fail** on the untouched repo and **pass** on the reference solution. `check-tasks --write-counts` records each task's hidden test count.
+- **Error runs don't count:** a run that dies on an API outage or crash is kept in `results.jsonl` but left out of pass rates, and a resumed bench retries it.
 
 ## Statistics
 
@@ -82,7 +85,10 @@ With 24 tasks, single-run percentages mislead, so the report uses:
 
 ## Safety and limitations
 
-- **The agent runs shell commands on your machine.** Mitigations: a fresh temp directory per run, a 30s per-command timeout that kills the process group, output caps, an allowlisted environment (your API key is never passed to tool subprocesses), and a denylist (`sudo`, network tools, `git push`, `rm -r` of `/` or `~`, and absolute paths outside the run directory). This is a speed bump, not a sandbox. Run it on a machine you're comfortable with; Docker or `sandbox-exec` isolation is planned.
+- **The agent runs shell commands on your machine, so every command is sandboxed by the OS.** On macOS, each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that blocks the network, your home directory (the checkout, `tasks/`, `.env`, `~/.ssh`), every other harnesslab run or grading directory, and inspecting other processes. The command's own run directory stays open. On top of that: a fresh temp directory per run, a timeout that kills the whole process group, cleanup of background processes, output caps, an allowlisted environment, and a denylist as a first line of defence.
+- **Linux has no sandbox yet.** `bench` refuses to run without one unless you set `HARNESSLAB_NO_SANDBOX=1`, and if you do, an agent *can* read the hidden tests. Container isolation is planned.
+- The API key is read from `.env` by the CLI process only. It is never placed in any environment, so tool subprocesses can't see it.
+- Grading requires the exact number of passing hidden tests recorded for each task, so a module that calls `process.exit(0)` doesn't pass. An agent that deliberately monkey-patches `assert` could still fool the grader. Traces make that visible, but it isn't detected automatically.
 - The tasks are small JavaScript repos. They show which harness features help a model on contained tasks; they are not SWE-bench.
 - 24 tasks give wide intervals. The report says so instead of hiding it.
 - The API key is redacted from traces, but don't share traces from runs you haven't reviewed.

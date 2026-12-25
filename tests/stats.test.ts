@@ -29,8 +29,12 @@ describe('rng', () => {
 
 describe('clusterBootstrap', () => {
   it('all ones → {1, 1, 1}', () => expect(clusterBootstrap([[1, 1, 1], [1, 1, 1]])).toEqual({ mean: 1, lo: 1, hi: 1 }));
-  it('mean is the plain average of all trials', () => {
+  it('mean is the average of per-task pass rates', () => {
     expect(clusterBootstrap([[1, 0, 0], [1, 1, 1]]).mean).toBeCloseTo(4 / 6, 10);
+  });
+  it('weights every task equally even when trial counts differ', () => {
+    // task 1: 0/1, task 2: 3/3 → per-task mean 0.5 (a trial-weighted mean would say 0.75)
+    expect(clusterBootstrap([[0], [1, 1, 1]]).mean).toBeCloseTo(0.5, 10);
   });
   it('is deterministic for a seed', () => {
     const data = [[1, 0, 1], [0, 0, 0], [1, 1, 1], [0, 1, 0]];
@@ -49,9 +53,13 @@ describe('clusterBootstrap', () => {
 describe('passHatK', () => {
   it('fraction of tasks where every trial passed', () => expect(passHatK([[1, 1, 1], [1, 0, 1]])).toBe(0.5));
   it('empty → 0', () => expect(passHatK([])).toBe(0));
+  it('a task with fewer than k trials does not count as reliable', () => expect(passHatK([[1], [1, 1, 1]], 3)).toBe(0.5));
 });
 
 describe('pairedDelta', () => {
+  it('throws when the two sides have different task counts (they must be aligned)', () => {
+    expect(() => pairedDelta([[1], [0]], [[1]])).toThrow(/same tasks/);
+  });
   it('identical configs → mean 0', () => {
     const a = [[1, 0, 1], [0, 0, 1], [1, 1, 1]];
     expect(pairedDelta(a, a).mean).toBe(0);

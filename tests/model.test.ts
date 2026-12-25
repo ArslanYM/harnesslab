@@ -69,6 +69,22 @@ describe('createModelClient', () => {
     await expect(client.chat({ messages: [], tools: [] })).resolves.toBeTruthy();
   });
 
+  it('honours Retry-After on 429', async () => {
+    const sleeps: number[] = [];
+    const err = Object.assign(new Error('HTTP 429'), { status: 429, headers: { 'retry-after': '7' } });
+    const fc = fakeClient([() => { throw err; }, () => okResponse]);
+    const client = createModelClient(spec, 'k', { client: fc, sleep: async ms => { sleeps.push(ms); } });
+    await client.chat({ messages: [], tools: [] });
+    expect(sleeps[0]).toBeGreaterThanOrEqual(7000);
+  });
+
+  it('does not retry programming errors (TypeError)', async () => {
+    const fc = fakeClient([() => { throw new TypeError('x is not a function'); }, () => okResponse]);
+    const client = createModelClient(spec, 'k', { client: fc, sleep: async () => {} });
+    await expect(client.chat({ messages: [], tools: [] })).rejects.toThrow(TypeError);
+    expect(fc.bodies).toHaveLength(1);
+  });
+
   it('does not retry 400', async () => {
     const fc = fakeClient([httpError(400), () => okResponse]);
     const client = createModelClient(spec, 'k', { client: fc, sleep: async () => {} });

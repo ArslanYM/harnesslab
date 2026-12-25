@@ -22,6 +22,8 @@ export function toAiderYaml({ model, config, row, testCmd }: AiderExportInput): 
   if (config.testFeedback) lines.push('auto-test: true', `test-cmd: ${JSON.stringify(testCmd)}`);
   else lines.push('auto-test: false');
   const unmapped: string[] = [];
+  const thinking = (model.extraBody?.thinking as { type?: string } | undefined)?.type;
+  if (thinking === 'enabled') unmapped.push(`thinking mode ON (${model.label} sends extra_body.thinking): enable the model's reasoning mode in Aider's model settings`);
   if (config.todo) unmapped.push('todo (a plan/checklist tool): no Aider equivalent; ask for a plan in your first message');
   if (config.toolRepair) unmapped.push('toolRepair (fixing malformed tool-call JSON): Aider does not use tool calls for edits');
   unmapped.push(`maxSteps ${config.maxSteps}: no Aider equivalent`);

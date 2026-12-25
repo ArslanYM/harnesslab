@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, existsSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planMatrix, estimateCost, runBench, BudgetError, isThinking } from '../src/runner/bench.ts';
+import { planMatrix, estimateCost, runBench, BudgetError, isThinking, readResults, latestPerCell } from '../src/runner/bench.ts';
 import { DEFAULT_CONFIGS, MODELS } from '../harnesslab.config.ts';
 import type { RunRecord, TaskSpec } from '../src/types.ts';
 
@@ -11,17 +11,19 @@ const tasks = [task('a'), task('b')];
 const models = [MODELS[0]!];
 const configs = DEFAULT_CONFIGS.slice(0, 2);
 
-function fakeRunOne(opts: { inFlight?: { now: number; max: number }; delayMs?: number } = {}) {
+function fakeRunOne(opts: { inFlight?: { now: number; max: number }; delayMs?: number; cost?: number; fail?: (o: any) => 'throw' | 'error' | null } = {}) {
   const calls: string[] = [];
   const fn = async (o: any): Promise<RunRecord> => {
     calls.push(`${o.task.id}/${o.model.label}/${o.config.name}/${o.trial}`);
     if (opts.inFlight) { opts.inFlight.now++; opts.inFlight.max = Math.max(opts.inFlight.max, opts.inFlight.now); }
     await new Promise(r => setTimeout(r, opts.delayMs ?? 1));
     if (opts.inFlight) opts.inFlight.now--;
+    const f = opts.fail?.(o);
+    if (f === 'throw') throw new Error('boom');
     return {
       benchId: o.benchId, runId: `${o.task.id}__${o.model.label}__${o.config.name}__t${o.trial}`, taskId: o.task.id, model: o.model.label,
-      config: o.config.name, trial: o.trial, passed: o.trial % 2 === 0, contaminated: false, stopReason: 'finish', steps: 3,
-      usage: { promptTokens: 1000, cachedPromptTokens: 0, completionTokens: 100 }, costUsd: 0.001, wallMs: 5, editsViaTool: 1, editsViaBash: 0,
+      config: o.config.name, trial: o.trial, passed: f ? false : o.trial % 2 === 0, contaminated: false, stopReason: f ? 'error' : 'finish', steps: 3,
+      usage: { promptTokens: 1000, cachedPromptTokens: 0, completionTokens: 100 }, costUsd: opts.cost ?? 0.001, wallMs: 5, editsViaTool: 1, editsViaBash: 0,
     };
   };
   return { fn, calls };
@@ -126,5 +128,61 @@ describe('runBench', () => {
     const recs = await runBench({ ...base(dir), runOneFn: flaky });
     expect(recs).toHaveLength(8);
     expect(recs.filter(r => r.stopReason === 'error' && !r.passed)).toHaveLength(1);
+  });
+
+  it('error records are kept but retried on resume, and the retry supersedes them', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    const bad = fakeRunOne({ fail: o => (o.task.id === 'a' ? 'throw' : null) });
+    await runBench({ ...base(dir), runOneFn: bad.fn });
+    const good = fakeRunOne();
+    const recs = await runBench({ ...base(dir), runOneFn: good.fn });
+    expect(good.calls).toHaveLength(4); // only task a's 4 cells
+    expect(recs).toHaveLength(8);
+    expect(recs.filter(r => r.stopReason === 'error')).toHaveLength(0);
+    expect(latestPerCell(readResults(join(dir, 'b1', 'results.jsonl')))).toHaveLength(8);
+  });
+
+  it('stops dispatching after 5 errors in a row and says why', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    const { fn, calls } = fakeRunOne({ fail: () => 'error' });
+    let stopped: string | undefined;
+    await runBench({ ...base(dir, { k: 5, concurrency: 1 }), runOneFn: fn, onStop: (r: string) => { stopped = r; } });
+    expect(calls).toHaveLength(5);
+    expect(stopped).toBe('errors');
+  });
+
+  it('budget: reserves in-flight runs so concurrency cannot overshoot much', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    // Each run really costs $0.60; the per-run estimate is far lower, so only the live guard protects us.
+    const { fn } = fakeRunOne({ cost: 0.6, delayMs: 5 });
+    let stopped: string | undefined;
+    const recs = await runBench({ ...base(dir, { maxUsd: 1, concurrency: 4, k: 5 }), runOneFn: fn, onStop: (r: string) => { stopped = r; } });
+    const spent = recs.reduce((s, r) => s + r.costUsd, 0);
+    expect(stopped).toBe('budget');
+    expect(spent).toBeLessThanOrEqual(1 + 1e-9); // slow start learns the real cost before fanning out
+  });
+
+  it('budget: a resume counts what was already spent', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    const first = fakeRunOne({ cost: 0.6 });
+    await runBench({ ...base(dir, { maxUsd: 1, concurrency: 1 }), runOneFn: first.fn, onStop: () => {} });
+    const second = fakeRunOne({ cost: 0.6 });
+    let stopped: string | undefined;
+    await runBench({ ...base(dir, { maxUsd: 1, concurrency: 1 }), runOneFn: second.fn, onStop: (r: string) => { stopped = r; } });
+    expect(second.calls).toHaveLength(0); // $0.60 spent + one more $0.60 run would pass $1
+    expect(stopped).toBe('budget');
+  });
+
+  it('refuses to resume a bench with a different matrix', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    await runBench({ ...base(dir), runOneFn: fakeRunOne().fn });
+    await expect(runBench({ ...base(dir, { k: 3 }), runOneFn: fakeRunOne().fn })).rejects.toThrow(/different settings/);
+  });
+
+  it('readResults skips a torn last line instead of failing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    const f = join(dir, 'r.jsonl');
+    writeFileSync(f, JSON.stringify({ taskId: 'a', model: 'm', config: 'c', trial: 0 }) + '\n{"taskId":"b","mo');
+    expect(readResults(f)).toHaveLength(1);
   });
 });

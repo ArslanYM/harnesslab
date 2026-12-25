@@ -32,6 +32,12 @@ export class Tracer {
   }
 }
 
+/** Reads a JSONL trace. A torn line (the run was killed mid-write) is skipped, not fatal. */
 export function readTrace(file: string): Array<Record<string, unknown>> {
-  return readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  const out: Array<Record<string, unknown>> = [];
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    try { out.push(JSON.parse(line)); } catch { /* torn line */ }
+  }
+  return out;
 }
