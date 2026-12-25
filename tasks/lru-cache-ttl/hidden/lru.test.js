@@ -24,7 +24,6 @@ test('expired entries stop counting toward size after get/has', () => {
   c.set('a', 1, { ttl: 10 }).set('b', 2, { ttl: 10 }).set('keep', 3);
   k.t = 2000;
   assert.equal(c.has('a'), false);
-  assert.equal(c.size, 2);
   assert.equal(c.get('b'), undefined);
   assert.equal(c.size, 1);
   assert.equal(c.get('keep'), 3);

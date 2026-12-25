@@ -1,0 +1,7 @@
+{
+  "id": "dedupe-formatters",
+  "category": "refactor",
+  "prompt": "Refactor: src/invoice.js, src/report.js and src/email.js each carry their own private date and money formatting helpers (fmtDate/fmtMoney, dateStr/money/percent, humanDate/amount). Consolidate them into a new module src/format.js with these named exports:\n\n- formatIsoDate(date): `YYYY-MM-DD`, zero-padded, using the date's UTC year/month/day. Example: `2026-01-05`.\n- formatLongDate(date): `Mon D, YYYY` with a three-letter English month and an unpadded day, using UTC. Example: `Jan 5, 2026`.\n- formatCurrency(cents, options?): integer cents to dollars with a `$` sign, comma thousands separators and exactly two decimals, e.g. 123456 -> `$1,234.56`, 7 -> `$0.07`, 0 -> `$0.00`. `options.negative` controls negative amounts: `'minus'` (the default when options or the field is omitted) gives `-$5.00`; `'parens'` gives `($5.00)`. Non-negative amounts look the same in both styles.\n- formatPercent(ratio): ratio times 100 with exactly one decimal and a `%` sign, e.g. 0.125 -> `12.5%`, -0.5 -> `-50.0%`.\n\nAll three files must import their formatting from './format.js' and drop their local copies. The output of renderInvoice, renderReport and renderReminder must stay byte-for-byte identical to today. Read the existing helpers carefully: they don't all format negative amounts the same way, and each renderer must keep its current style.",
+  "visibleTestCmd": "node --test \"test/**/*.test.js\"",
+  "hiddenTestCmd": "node --test \"__hidden__/**/*.test.js\""
+}

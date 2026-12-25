@@ -59,3 +59,10 @@ test('both route handlers import from src/validators.js', () => {
     assert.match(src, /from\s+['"]\.\.\/validators(\.js)?['"]/, `${file} should import from ../validators.js`);
   }
 });
+
+test('route handlers no longer carry their own email pattern', () => {
+  for (const file of ['users.js', 'orders.js']) {
+    const src = readFileSync(new URL(`../src/routes/${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /\[\^\\s@\]\+@/, `${file} should use validateEmail instead of its own email regex`);
+  }
+});
