@@ -1,0 +1,7 @@
+{
+  "id": "extract-validators",
+  "category": "refactor",
+  "prompt": "Refactor: the request-body validation in src/routes/users.js (createUser) and src/routes/orders.js (createOrder) is copy-pasted. Move it into a new module src/validators.js with these three named exports, each taking (value, field) and returning null when the value is valid or the error message string when it is not:\n\n- validateRequiredString(value, field): invalid unless value is a string that is not empty after trimming. Message: `${field} is required`\n- validateEmail(value, field): invalid unless value is a string matching the email pattern the handlers use today. Message: `${field} must be a valid email address`\n- validatePositiveInt(value, field): invalid unless value is an integer number greater than 0 (strings such as \"3\" are invalid). Message: `${field} must be a positive integer`\n\nBoth route handlers must import these from '../validators.js' and use them instead of their own copies. Handler behaviour must not change at all: same status codes, same response bodies, same error messages, same order in which fields are checked (the first failing check wins), and `age` on users is still optional.",
+  "visibleTestCmd": "node --test \"test/**/*.test.js\"",
+  "hiddenTestCmd": "node --test \"__hidden__/**/*.test.js\""
+}
