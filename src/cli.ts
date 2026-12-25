@@ -1,34 +1,57 @@
 #!/usr/bin/env node
 // harnesslab CLI. Run with:  npm run harnesslab -- <command> [options]
 import { parseArgs } from 'node:util';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIGS, MODELS, findConfig, findModel } from '../harnesslab.config.ts';
-import type { HarnessConfig } from './types.ts';
+import type { HarnessConfig, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
+import { BudgetError, readResults, runBench } from './runner/bench.ts';
+import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
+import { readTrace } from './trace/tracer.ts';
+import { toAiderYaml } from './export/aider.ts';
+import { detectTheme } from './ui/theme.ts';
+import { banner, box, header, progressLine, resultCard, stepLine, switchPills } from './ui/render.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TASKS = join(ROOT, 'tasks');
 const RUNS = join(ROOT, 'runs');
+const SITE_REPORT = join(ROOT, 'site', 'public', 'report.json');
+const t = detectTheme();
+const rel = (p: string) => relative(process.cwd(), p) || '.';
 
-const HELP = `harnesslab: profile which harness settings make a cheap model work
-
-Commands:
-  run --task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]
-      [--test-feedback on|off] [--todo on|off] [--tool-repair on|off] [--max-steps N]
-  check-tasks [--only <id>]         verify every fixture: hidden tests fail on repo, pass on solution
-  bench   (see: harnesslab bench --help)
-  report  --bench-id <id>
-  show    <trace.jsonl>
-  export  --format aider --bench-id <id>
-
-Models:  ${MODELS.map(m => m.label).join(', ')}
-Configs: ${DEFAULT_CONFIGS.map(c => c.name).join(', ')}`;
+function help(): string {
+  const c = (s: string) => t.ink(s.padEnd(13));
+  const d = (s: string) => t.dust(s);
+  const f = (s: string) => t.ash(s);
+  const indent = ' '.repeat(13);
+  return [
+    banner(t), '',
+    `  ${t.bold(t.ink('usage'))}  ${f('npm run harnesslab --')} ${t.ink('<command>')} ${f('[options]')}`, '',
+    `  ${c('run')}${d('one task, one model, one harness config, with a live step log')}`,
+    `  ${indent}${f('--task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]')}`,
+    `  ${indent}${f('[--test-feedback on|off] [--todo on|off] [--tool-repair on|off] [--max-steps N]')}`,
+    `  ${c('bench')}${d('the matrix: tasks × models × configs × k trials, with a budget guard')}`,
+    `  ${indent}${f('[--models a,b] [--configs a,b] [--tasks a,b] [--k 3] [--concurrency 4]')}`,
+    `  ${indent}${f('[--max-usd 10] [--bench-id <id>] [--dry-run]')}`,
+    `  ${c('report')}${d('pass@1 with 95% CIs, Δ vs full, $/task → REPORT.md, report.json, the website')}`,
+    `  ${indent}${f('[--bench-id <id>]   (default: the newest bench)')}`,
+    `  ${c('show')}${d('replay a saved trace as a step log')}`,
+    `  ${indent}${f('<trace.jsonl>')}`,
+    `  ${c('export')}${d('write the winning config for a model as an Aider config')}`,
+    `  ${indent}${f('--format aider [--bench-id <id>] [--model <label>] [--test-cmd "npm test"] [--out file]')}`,
+    `  ${c('check-tasks')}${d('verify fixtures: hidden tests fail on repo/, pass on solution/')}`,
+    `  ${indent}${f('[--only <id>]')}`, '',
+    `  ${t.ash('models ')} ${MODELS.map((m, i) => t.series(i)(m.label)).join(t.ash(' · '))}`,
+    `  ${t.ash('configs')} ${DEFAULT_CONFIGS.map(x => t.dust(x.name)).join(t.ash(' · '))}`,
+  ].join('\n');
+}
 
 function apiKey(): string {
   const k = process.env.HARNESSLAB_API_KEY;
-  if (!k) { console.error('HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).'); process.exit(2); }
+  if (!k) { console.error(t.fail('HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).')); process.exit(2); }
   return k;
 }
 
@@ -37,75 +60,237 @@ const onOff = (v: string | undefined, name: string): boolean | undefined => {
   if (v !== 'on' && v !== 'off') throw new Error(`--${name} must be on or off`);
   return v === 'on';
 };
+const list = (v: string | undefined) => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : undefined);
+const label = (s: string) => t.ash(s.padEnd(8));
 
-function short(s: unknown, n = 90): string {
-  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
-  return t.length > n ? t.slice(0, n - 1) + '…' : t;
+function printRunHeader(title: string, taskId: string, category: string, model: string, config: HarnessConfig): void {
+  console.log('\n' + header(t, title) + '\n');
+  console.log(`  ${label('task')} ${t.ink(taskId)} ${t.ash(`· ${category}`)}`);
+  console.log(`  ${label('model')} ${t.ink(model)}`);
+  console.log(`  ${label('harness')} ${switchPills(t, config)}  ${t.ash(`· max ${config.maxSteps} steps`)}\n`);
 }
 
+/** Turns trace events into step-log lines; the model_call event carries the step number. */
+function stepPrinter(): (e: Record<string, unknown>) => void {
+  let step = 0;
+  return e => {
+    if (e.type === 'model_call') step = Number(e.step ?? step + 1);
+    const line = stepLine(t, e, step);
+    if (line) console.log(line);
+  };
+}
+
+// ── run ─────────────────────────────────────────────────────────────────────
 async function cmdRun(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: {
     task: { type: 'string' }, model: { type: 'string', default: 'deepseek-flash' }, config: { type: 'string', default: 'full' },
     edit: { type: 'string' }, 'test-feedback': { type: 'string' }, todo: { type: 'string' }, 'tool-repair': { type: 'string' }, 'max-steps': { type: 'string' },
   } });
-  if (!values.task) throw new Error('--task is required');
-  const task = loadTasks(TASKS).find(t => t.id === values.task);
-  if (!task) throw new Error(`unknown task "${values.task}". Try: ${loadTasks(TASKS).map(t => t.id).join(', ')}`);
+  const tasks = loadTasks(TASKS);
+  if (!values.task) throw new Error(`--task is required. Try one of: ${tasks.map(x => x.id).join(', ')}`);
+  const task = tasks.find(x => x.id === values.task);
+  if (!task) throw new Error(`unknown task "${values.task}". Try one of: ${tasks.map(x => x.id).join(', ')}`);
+  if (values.edit && values.edit !== 'whole' && values.edit !== 'search-replace') throw new Error('--edit must be whole or search-replace');
   const base = findConfig(values.config!);
+  const tf = onOff(values['test-feedback'], 'test-feedback'), todo = onOff(values.todo, 'todo'), repair = onOff(values['tool-repair'], 'tool-repair');
+  const custom = values.edit || tf !== undefined || todo !== undefined || repair !== undefined || values['max-steps'];
   const config: HarnessConfig = {
     ...base,
-    name: values.edit || values['test-feedback'] || values.todo || values['tool-repair'] || values['max-steps'] ? `${base.name}+custom` : base.name,
+    name: custom ? `${base.name}+custom` : base.name,
     ...(values.edit && { edit: values.edit as HarnessConfig['edit'] }),
-    ...(onOff(values['test-feedback'], 'test-feedback') !== undefined && { testFeedback: onOff(values['test-feedback'], 'test-feedback')! }),
-    ...(onOff(values.todo, 'todo') !== undefined && { todo: onOff(values.todo, 'todo')! }),
-    ...(onOff(values['tool-repair'], 'tool-repair') !== undefined && { toolRepair: onOff(values['tool-repair'], 'tool-repair')! }),
+    ...(tf !== undefined && { testFeedback: tf }),
+    ...(todo !== undefined && { todo }),
+    ...(repair !== undefined && { toolRepair: repair }),
     ...(values['max-steps'] && { maxSteps: Number(values['max-steps']) }),
   };
   const model = findModel(values.model!);
-  console.log(`▶ ${task.id} · ${model.label} · ${config.name}  (edit=${config.edit} feedback=${config.testFeedback} todo=${config.todo} repair=${config.toolRepair})\n`);
+  printRunHeader('run', task.id, task.category, model.label, config);
 
-  let step = 0;
+  const tracesDir = join(RUNS, 'adhoc', 'traces');
   const rec = await runOne({
     task, model, config, apiKey: apiKey(), benchId: 'adhoc', trial: Date.now() % 100000,
-    tracesDir: join(RUNS, 'adhoc', 'traces'), tasksRoot: TASKS,
-    onEvent: e => {
-      if (e.type === 'model_call') { step = Number(e.step); if (e.content) console.log(`  ${step}  💬 ${short(e.content)}`); }
-      if (e.type === 'tool_call') console.log(`  ${step}  🔧 ${e.name} ${short(e.args, 80)}`);
-      if (e.type === 'tool_result' && e.isError) console.log(`       ⚠️  ${short(e.content, 100)}`);
-      if (e.type === 'feedback') console.log(`       🧪 test feedback: ${short(e.output, 80)}`);
-    },
+    tracesDir, tasksRoot: TASKS, onEvent: stepPrinter(),
   });
-  console.log(`\n${rec.passed ? '✅ PASS' : rec.contaminated ? '🚫 FAIL (contaminated)' : '❌ FAIL'} · ${rec.stopReason} · ${rec.steps} steps · ${rec.usage.promptTokens + rec.usage.completionTokens} tokens · $${rec.costUsd.toFixed(4)} · ${(rec.wallMs / 1000).toFixed(1)}s`);
-  console.log(`trace: runs/adhoc/traces/${rec.runId}.jsonl  (view with: npm run harnesslab -- show <file>)`);
+  console.log('\n' + resultCard(t, rec));
+  const trace = join(tracesDir, `${rec.runId}.jsonl`);
+  console.log(`\n  ${t.ash('replay')}  ${t.ink(`npm run harnesslab -- show ${rel(trace)}`)}\n`);
 }
 
+// ── check-tasks ─────────────────────────────────────────────────────────────
 async function cmdCheckTasks(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: { only: { type: 'string' } } });
+  console.log('\n' + header(t, 'check-tasks') + '\n');
   const rows = await checkTasks(TASKS, values.only);
+  const categories = new Map(loadTasks(TASKS).map(x => [x.id, x.category]));
+  const mark = (ok: boolean) => (ok ? t.pass('✓') : t.fail('✗'));
   let bad = 0;
   for (const r of rows) {
-    const okRow = r.failsOnRepo && r.passesOnSolution;
-    if (!okRow) bad++;
-    console.log(`${okRow ? '✓' : '✗'} ${r.id.padEnd(28)} failsOnRepo ${r.failsOnRepo ? '✓' : '✗'}   passesOnSolution ${r.passesOnSolution ? '✓' : '✗'}`);
+    const ok = r.failsOnRepo && r.passesOnSolution;
+    if (!ok) bad++;
+    console.log(`  ${mark(ok)} ${t.ink(r.id.padEnd(24))} ${t.ash((categories.get(r.id) ?? '').padEnd(10))} ${t.ash('fails on repo')} ${mark(r.failsOnRepo)}   ${t.ash('passes on solution')} ${mark(r.passesOnSolution)}`);
   }
-  console.log(`\n${rows.length - bad}/${rows.length} fixtures valid`);
+  const summary = `${rows.length - bad}/${rows.length} fixtures valid`;
+  console.log(`\n  ${bad ? t.fail(summary) : t.pass(summary)}\n`);
   if (bad) process.exitCode = 1;
+}
+
+// ── bench ───────────────────────────────────────────────────────────────────
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+
+async function cmdBench(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: {
+    models: { type: 'string' }, configs: { type: 'string' }, tasks: { type: 'string' },
+    k: { type: 'string', default: '3' }, concurrency: { type: 'string', default: '4' }, 'max-usd': { type: 'string', default: '10' },
+    'bench-id': { type: 'string' }, 'dry-run': { type: 'boolean', default: false },
+  } });
+  const models = (list(values.models) ?? ['deepseek-flash']).map(findModel);
+  const configs = (list(values.configs) ?? DEFAULT_CONFIGS.map(c => c.name)).map(findConfig);
+  const all = loadTasks(TASKS);
+  const wanted = list(values.tasks);
+  const tasks = wanted ? wanted.map(id => { const x = all.find(y => y.id === id); if (!x) throw new Error(`unknown task "${id}"`); return x; }) : all;
+  const k = Number(values.k), concurrency = Number(values.concurrency), maxUsd = Number(values['max-usd']);
+  if (!(k >= 1) || !(concurrency >= 1) || !(maxUsd > 0)) throw new Error('--k and --concurrency must be ≥ 1, --max-usd > 0');
+  const benchId = values['bench-id'] ?? `bench-${stamp()}`;
+  const dryRun = values['dry-run']!;
+
+  console.log('\n' + header(t, dryRun ? 'bench · dry run' : 'bench') + '\n');
+  const live = process.stdout.isTTY;
+  let lastLogged = 0;
+  try {
+    const records = await runBench({
+      benchId, runsDir: RUNS, tasks, models, configs, k, concurrency, maxUsd, dryRun,
+      apiKey: dryRun ? '' : apiKey(), tasksRoot: TASKS,
+      onPlan: p => {
+        const over = p.estimateUsd > maxUsd;
+        console.log(box(t, [
+          `${label('bench')} ${t.ink(benchId)}`,
+          `${label('matrix')} ${t.ink(String(tasks.length))} ${t.ash('tasks ×')} ${t.ink(String(models.length))} ${t.ash('models ×')} ${t.ink(String(configs.length))} ${t.ash('configs ×')} ${t.ink(`k=${k}`)} ${t.ash('=')} ${t.ink(String(p.cells))} ${t.ash('runs')}`,
+          `${label('to run')} ${t.ink(String(p.todo))}${p.todo < p.cells ? t.ash(`  (${p.cells - p.todo} already in results.jsonl, resuming)`) : ''}`,
+          `${label('models')} ${models.map(m => t.series(MODELS.indexOf(m))(m.label)).join(t.ash(' · '))}`,
+          `${label('configs')} ${configs.map(c => t.dust(c.name)).join(t.ash(' · '))}`,
+          `${label('estimate')} ${t.disk(`~$${p.estimateUsd.toFixed(2)}`)} ${t.ash(`(peak prices) · budget $${maxUsd.toFixed(2)}`)} ${over ? t.fail('✗ over budget') : t.pass('✓')}`,
+        ]) + '\n');
+      },
+      onProgress: p => {
+        const r = p.last!;
+        const line = progressLine(t, p);
+        if (live) {
+          process.stdout.write(`\r\x1b[2K${line}  ${r.passed ? t.pass('✓') : t.fail('✗')} ${t.ash(`${r.taskId} · ${r.config}`)}`);
+          if (p.done === p.total) process.stdout.write('\n');
+        } else if (p.done === p.total || p.done - lastLogged >= Math.max(1, Math.floor(p.total / 20))) {
+          lastLogged = p.done;
+          console.log(line);
+        }
+      },
+    });
+    if (dryRun) { console.log(`  ${t.ash('dry run: nothing was called. Drop --dry-run to start.')}\n`); return; }
+    if (records.length) writeReport(benchId);
+  } catch (e) {
+    if (e instanceof BudgetError) {
+      console.error(`  ${t.fail(e.message)}\n  ${t.ash('Raise --max-usd, or shrink the matrix with --models / --configs / --tasks / --k.')}\n`);
+      process.exitCode = 3;
+      return;
+    }
+    throw e;
+  }
+}
+
+// ── report ──────────────────────────────────────────────────────────────────
+function newestBench(): string {
+  if (!existsSync(RUNS)) throw new Error('no runs/ yet. Run a bench first.');
+  const ids = readdirSync(RUNS).filter(d => d !== 'adhoc' && existsSync(join(RUNS, d, 'results.jsonl')))
+    .sort((a, b) => statSync(join(RUNS, b, 'results.jsonl')).mtimeMs - statSync(join(RUNS, a, 'results.jsonl')).mtimeMs);
+  if (!ids.length) throw new Error('no bench results in runs/. Run a bench first.');
+  return ids[0]!;
+}
+
+function loadBench(benchId: string): { records: RunRecord[]; k: number } {
+  const dir = join(RUNS, benchId);
+  const records = readResults(join(dir, 'results.jsonl'));
+  if (!records.length) throw new Error(`no results in ${rel(dir)}`);
+  const meta = existsSync(join(dir, 'bench.json')) ? JSON.parse(readFileSync(join(dir, 'bench.json'), 'utf8')) as { k?: number } : {};
+  return { records, k: meta.k ?? Math.max(...records.map(r => r.trial)) + 1 };
+}
+
+function writeReport(benchId: string): void {
+  const { records, k } = loadBench(benchId);
+  const data = buildReport(records, k);
+  const dir = join(RUNS, benchId);
+  writeFileSync(join(dir, 'REPORT.md'), `# harnesslab report: ${benchId}\n\n${renderMarkdown(data)}`);
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(data, null, 2));
+  mkdirSync(join(ROOT, 'site', 'public'), { recursive: true });
+  writeFileSync(SITE_REPORT, JSON.stringify(data, null, 2));
+  console.log('\n' + header(t, `report · ${benchId}`));
+  console.log(renderTerminal(t, data));
+  const contaminated = data.rows.reduce((s, r) => s + r.contaminated, 0);
+  if (contaminated) console.log(`\n  ${t.fail(`⚠ ${contaminated} run(s) touched hidden tests or solutions and were graded as failures.`)}`);
+  console.log(`\n  ${t.ash('wrote')} ${t.dust(rel(join(dir, 'REPORT.md')))} ${t.ash('·')} ${t.dust(rel(join(dir, 'report.json')))} ${t.ash('·')} ${t.dust(rel(SITE_REPORT))}\n`);
+}
+
+async function cmdReport(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: { 'bench-id': { type: 'string' } } });
+  writeReport(values['bench-id'] ?? newestBench());
+}
+
+// ── show ────────────────────────────────────────────────────────────────────
+async function cmdShow(argv: string[]): Promise<void> {
+  const { positionals } = parseArgs({ args: argv, allowPositionals: true, options: {} });
+  const file = positionals[0];
+  if (!file) throw new Error('usage: show <trace.jsonl>');
+  if (!existsSync(file)) throw new Error(`no such file: ${file}`);
+  const events = readTrace(file);
+  const start = events.find(e => e.type === 'run_start');
+  const end = events.find(e => e.type === 'run_end');
+  if (start) {
+    const category = loadTasks(TASKS).find(x => x.id === start.taskId)?.category ?? '';
+    printRunHeader(`show · ${basename(file)}`, String(start.taskId), category, String(start.model), start.config as HarnessConfig);
+  } else {
+    console.log('\n' + header(t, `show · ${basename(file)}`) + '\n');
+  }
+  const print = stepPrinter();
+  for (const e of events) print(e);
+  if (end) console.log('\n' + resultCard(t, end as unknown as RunRecord) + '\n');
+  else console.log(`\n  ${t.ash('(no run_end event: the run was interrupted)')}\n`);
+}
+
+// ── export ──────────────────────────────────────────────────────────────────
+async function cmdExport(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: {
+    format: { type: 'string', default: 'aider' }, 'bench-id': { type: 'string' }, model: { type: 'string' },
+    'test-cmd': { type: 'string', default: 'npm test' }, out: { type: 'string' },
+  } });
+  if (values.format !== 'aider') throw new Error(`unsupported --format "${values.format}" (supported: aider)`);
+  const benchId = values['bench-id'] ?? newestBench();
+  const { records, k } = loadBench(benchId);
+  const data = buildReport(records, k);
+  const modelLabel = values.model ?? data.rows[0]?.model;
+  if (!modelLabel) throw new Error('report has no rows');
+  const best = bestConfig(data, modelLabel);
+  if (!best) throw new Error(`no results for model "${modelLabel}" in ${benchId}`);
+  const yaml = toAiderYaml({ model: findModel(modelLabel), config: findConfig(best.config), row: best, testCmd: values['test-cmd']! });
+  if (!values.out) { process.stdout.write(yaml); return; }
+  writeFileSync(values.out, yaml);
+  console.log(`\n  ${t.pass('✓')} ${t.ink(`wrote ${values.out}`)} ${t.ash(`· ${modelLabel} → ${best.config} (${Math.round(best.pass1.mean * 100)}% pass@1)`)}\n`);
 }
 
 const COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
   run: cmdRun,
+  bench: cmdBench,
+  report: cmdReport,
+  show: cmdShow,
+  export: cmdExport,
   'check-tasks': cmdCheckTasks,
 };
 
-
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
-  if (!cmd || cmd === '--help' || cmd === '-h') { console.log(HELP); return; }
+  if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') { console.log(help() + '\n'); return; }
   const fn = COMMANDS[cmd];
-  if (!fn) { console.error(`unknown command "${cmd}"\n\n${HELP}`); process.exitCode = 2; return; }
+  if (!fn) { console.error(`${t.fail(`unknown command "${cmd}"`)}\n\n${help()}`); process.exitCode = 2; return; }
+  if (rest.includes('--help') || rest.includes('-h')) { console.log(help() + '\n'); return; }
   await fn(rest);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch(e => { console.error(`error: ${(e as Error).message}`); process.exitCode = 1; });
+  main().catch(e => { console.error(`\n  ${t.fail('error:')} ${(e as Error).message}\n`); process.exitCode = 1; });
 }

@@ -76,7 +76,7 @@ export function bestConfig(d: ReportData, model: string): ReportRow | undefined 
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const ci = (iv: { lo: number; hi: number }) => `[${Math.round(iv.lo * 100)}–${Math.round(iv.hi * 100)}]`;
-const signed = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x * 100))}`;
+const signed = (x: number) => { const v = Math.round(x * 100); return v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v)}`; };
 
 export function renderMarkdown(d: ReportData): string {
   const lines = [

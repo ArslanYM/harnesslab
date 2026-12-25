@@ -32,7 +32,7 @@ export function box(t: Theme, lines: string[]): string {
   const top = t.ash(`╭${'─'.repeat(w)}╮`);
   const bot = t.ash(`╰${'─'.repeat(w)}╯`);
   const mid = lines.map(l => `${t.ash('│')}  ${padEndVisible(l, w - 4)}  ${t.ash('│')}`);
-  return [top, ...mid, bot].join('\n');
+  return [top, ...mid, bot].map(l => '  ' + l).join('\n');
 }
 
 export function fmtTokens(n: number): string {

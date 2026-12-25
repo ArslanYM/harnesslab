@@ -75,7 +75,7 @@ describe('cards and lines', () => {
     expect(s).toContain('4 steps');
     expect(s).toContain('9.2k tok');
     expect(s).toContain('$0.0031');
-    expect(s.split('\n')[0]).toMatch(/^╭─+╮$/);
+    expect(s.split('\n')[0]).toMatch(/^  ╭─+╮$/);
   });
   it('resultCard shows FAIL (contaminated) when contaminated', () => {
     expect(resultCard(plain, { ...rec, passed: false, contaminated: true })).toContain('contaminated');
