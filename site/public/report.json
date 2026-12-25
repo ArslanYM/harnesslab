@@ -1,0 +1,1076 @@
+{
+  "generatedAt": "placeholder",
+  "k": 3,
+  "rows": [
+    {
+      "model": "deepseek-flash",
+      "config": "full",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.5,
+        "lo": 0.37,
+        "hi": 0.63
+      },
+      "pass1Wilson": {
+        "mean": 0.5,
+        "lo": 0.38,
+        "hi": 0.62
+      },
+      "passHatK": 0.35,
+      "deltaVsFull": null,
+      "usdPerTask": 0.004,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-feedback",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.3,
+        "lo": 0.18,
+        "hi": 0.42
+      },
+      "pass1Wilson": {
+        "mean": 0.3,
+        "lo": 0.19,
+        "hi": 0.41
+      },
+      "passHatK": 0.15,
+      "deltaVsFull": {
+        "mean": -0.2,
+        "lo": -0.28,
+        "hi": -0.12
+      },
+      "usdPerTask": 0.003,
+      "meanSteps": 10,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-todo",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.45,
+        "lo": 0.32,
+        "hi": 0.58
+      },
+      "pass1Wilson": {
+        "mean": 0.45,
+        "lo": 0.33,
+        "hi": 0.57
+      },
+      "passHatK": 0.3,
+      "deltaVsFull": {
+        "mean": -0.05,
+        "lo": -0.13,
+        "hi": 0.03
+      },
+      "usdPerTask": 0.004,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-repair",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.4,
+        "lo": 0.28,
+        "hi": 0.52
+      },
+      "pass1Wilson": {
+        "mean": 0.4,
+        "lo": 0.29,
+        "hi": 0.51
+      },
+      "passHatK": 0.25,
+      "deltaVsFull": {
+        "mean": -0.1,
+        "lo": -0.18,
+        "hi": -0.02
+      },
+      "usdPerTask": 0.004,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 4,
+        "max_steps": 2,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "whole-edit",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.35,
+        "lo": 0.23,
+        "hi": 0.47
+      },
+      "pass1Wilson": {
+        "mean": 0.35,
+        "lo": 0.24,
+        "hi": 0.46
+      },
+      "passHatK": 0.2,
+      "deltaVsFull": {
+        "mean": -0.15,
+        "lo": -0.23,
+        "hi": -0.07
+      },
+      "usdPerTask": 0.004,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.05,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "baseline",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.2,
+        "lo": 0.09,
+        "hi": 0.31
+      },
+      "pass1Wilson": {
+        "mean": 0.2,
+        "lo": 0.1,
+        "hi": 0.3
+      },
+      "passHatK": 0.05,
+      "deltaVsFull": {
+        "mean": -0.3,
+        "lo": -0.38,
+        "hi": -0.22
+      },
+      "usdPerTask": 0.003,
+      "meanSteps": 9,
+      "meanTokens": 20000,
+      "p50WallMs": 40000,
+      "bashEditRate": 0.3,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "full",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.6,
+        "lo": 0.48,
+        "hi": 0.72
+      },
+      "pass1Wilson": {
+        "mean": 0.6,
+        "lo": 0.49,
+        "hi": 0.71
+      },
+      "passHatK": 0.45,
+      "deltaVsFull": null,
+      "usdPerTask": 0.011,
+      "meanSteps": 16,
+      "meanTokens": 40000,
+      "p50WallMs": 90000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "no-feedback",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.4,
+        "lo": 0.28,
+        "hi": 0.52
+      },
+      "pass1Wilson": {
+        "mean": 0.4,
+        "lo": 0.29,
+        "hi": 0.51
+      },
+      "passHatK": 0.25,
+      "deltaVsFull": {
+        "mean": -0.2,
+        "lo": -0.28,
+        "hi": -0.12
+      },
+      "usdPerTask": 0.009,
+      "meanSteps": 12,
+      "meanTokens": 40000,
+      "p50WallMs": 90000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "no-todo",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.55,
+        "lo": 0.42,
+        "hi": 0.68
+      },
+      "pass1Wilson": {
+        "mean": 0.55,
+        "lo": 0.43,
+        "hi": 0.67
+      },
+      "passHatK": 0.4,
+      "deltaVsFull": {
+        "mean": -0.05,
+        "lo": -0.13,
+        "hi": 0.03
+      },
+      "usdPerTask": 0.011,
+      "meanSteps": 16,
+      "meanTokens": 40000,
+      "p50WallMs": 90000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "no-repair",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.54,
+        "lo": 0.41,
+        "hi": 0.67
+      },
+      "pass1Wilson": {
+        "mean": 0.54,
+        "lo": 0.42,
+        "hi": 0.66
+      },
+      "passHatK": 0.39,
+      "deltaVsFull": {
+        "mean": -0.06,
+        "lo": -0.14,
+        "hi": 0.02
+      },
+      "usdPerTask": 0.011,
+      "meanSteps": 16,
+      "meanTokens": 40000,
+      "p50WallMs": 90000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 4,
+        "max_steps": 2,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "whole-edit",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.45,
+        "lo": 0.32,
+        "hi": 0.58
+      },
+      "pass1Wilson": {
+        "mean": 0.45,
+        "lo": 0.33,
+        "hi": 0.57
+      },
+      "passHatK": 0.3,
+      "deltaVsFull": {
+        "mean": -0.15,
+        "lo": -0.23,
+        "hi": -0.07
+      },
+      "usdPerTask": 0.011,
+      "meanSteps": 16,
+      "meanTokens": 40000,
+      "p50WallMs": 90000,
+      "bashEditRate": 0.05,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-flash-think",
+      "config": "baseline",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.3,
+        "lo": 0.18,
+        "hi": 0.42
+      },
+      "pass1Wilson": {
+        "mean": 0.3,
+        "lo": 0.19,
+        "hi": 0.41
+      },
+      "passHatK": 0.15,
+      "deltaVsFull": {
+        "mean": -0.3,
+        "lo": -0.38,
+        "hi": -0.22
+      },
+      "usdPerTask": 0.008,
+      "meanSteps": 11,
+      "meanTokens": 30000,
+      "p50WallMs": 70000,
+      "bashEditRate": 0.3,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "full",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.7,
+        "lo": 0.58,
+        "hi": 0.82
+      },
+      "pass1Wilson": {
+        "mean": 0.7,
+        "lo": 0.59,
+        "hi": 0.81
+      },
+      "passHatK": 0.55,
+      "deltaVsFull": null,
+      "usdPerTask": 0.031,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "no-feedback",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.5,
+        "lo": 0.37,
+        "hi": 0.63
+      },
+      "pass1Wilson": {
+        "mean": 0.5,
+        "lo": 0.38,
+        "hi": 0.62
+      },
+      "passHatK": 0.35,
+      "deltaVsFull": {
+        "mean": -0.2,
+        "lo": -0.28,
+        "hi": -0.12
+      },
+      "usdPerTask": 0.025,
+      "meanSteps": 10,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "no-todo",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.65,
+        "lo": 0.53,
+        "hi": 0.77
+      },
+      "pass1Wilson": {
+        "mean": 0.65,
+        "lo": 0.54,
+        "hi": 0.76
+      },
+      "passHatK": 0.5,
+      "deltaVsFull": {
+        "mean": -0.05,
+        "lo": -0.13,
+        "hi": 0.03
+      },
+      "usdPerTask": 0.031,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "no-repair",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.67,
+        "lo": 0.55,
+        "hi": 0.79
+      },
+      "pass1Wilson": {
+        "mean": 0.67,
+        "lo": 0.56,
+        "hi": 0.78
+      },
+      "passHatK": 0.52,
+      "deltaVsFull": {
+        "mean": -0.03,
+        "lo": -0.11,
+        "hi": 0.05
+      },
+      "usdPerTask": 0.031,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.1,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 4,
+        "max_steps": 2,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "whole-edit",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.55,
+        "lo": 0.42,
+        "hi": 0.68
+      },
+      "pass1Wilson": {
+        "mean": 0.55,
+        "lo": 0.43,
+        "hi": 0.67
+      },
+      "passHatK": 0.4,
+      "deltaVsFull": {
+        "mean": -0.15,
+        "lo": -0.23,
+        "hi": -0.07
+      },
+      "usdPerTask": 0.031,
+      "meanSteps": 14,
+      "meanTokens": 30000,
+      "p50WallMs": 60000,
+      "bashEditRate": 0.05,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "config": "baseline",
+      "n": 72,
+      "tasks": 24,
+      "pass1": {
+        "mean": 0.4,
+        "lo": 0.28,
+        "hi": 0.52
+      },
+      "pass1Wilson": {
+        "mean": 0.4,
+        "lo": 0.29,
+        "hi": 0.51
+      },
+      "passHatK": 0.25,
+      "deltaVsFull": {
+        "mean": -0.3,
+        "lo": -0.38,
+        "hi": -0.22
+      },
+      "usdPerTask": 0.022,
+      "meanSteps": 9,
+      "meanTokens": 20000,
+      "p50WallMs": 40000,
+      "bashEditRate": 0.3,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 65,
+        "no_tool_call": 2,
+        "max_steps": 4,
+        "error": 1
+      }
+    }
+  ],
+  "perTask": {
+    "deepseek-flash/full": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash/no-feedback": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash/no-todo": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash/no-repair": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash/whole-edit": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash/baseline": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.33,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.33,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0,
+      "word-wrap": 0.33,
+      "range-parse": 0.33,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.33,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.33
+    },
+    "deepseek-flash-think/full": {
+      "date-off-by-one": 0.33,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0.33,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0.33,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0.33,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0.33,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash-think/no-feedback": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash-think/no-todo": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash-think/no-repair": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash-think/whole-edit": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-flash-think/baseline": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    },
+    "deepseek-v4-pro/full": {
+      "date-off-by-one": 0.33,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 1,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0.33,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 1,
+      "roman-numerals": 1,
+      "queue-concurrency": 0.33,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 1,
+      "event-emitter-once": 1,
+      "money-rounding": 0.33,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 1,
+      "cron-next-run": 1,
+      "ini-parser": 0.33,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 1
+    },
+    "deepseek-v4-pro/no-feedback": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-v4-pro/no-todo": {
+      "date-off-by-one": 0.33,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 1,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0.33,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 1,
+      "roman-numerals": 1,
+      "queue-concurrency": 0.33,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 1,
+      "event-emitter-once": 1,
+      "money-rounding": 0.33,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 1,
+      "cron-next-run": 1,
+      "ini-parser": 0.33,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 1
+    },
+    "deepseek-v4-pro/no-repair": {
+      "date-off-by-one": 0.33,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 1,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0.33,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 1,
+      "roman-numerals": 1,
+      "queue-concurrency": 0.33,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 1,
+      "event-emitter-once": 1,
+      "money-rounding": 0.33,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 1,
+      "cron-next-run": 1,
+      "ini-parser": 0.33,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 1
+    },
+    "deepseek-v4-pro/whole-edit": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.67,
+      "debounce-trailing": 0.67,
+      "semver-compare": 1,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.67,
+      "json-pointer": 0.67,
+      "roman-numerals": 1,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.67,
+      "range-parse": 0.67,
+      "event-emitter-once": 1,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.67,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 1,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.67,
+      "uuid-validate": 0.67
+    },
+    "deepseek-v4-pro/baseline": {
+      "date-off-by-one": 0,
+      "csv-quoted-commas": 0.33,
+      "lru-eviction": 0.33,
+      "debounce-trailing": 0.67,
+      "semver-compare": 0.67,
+      "deep-merge-arrays": 0,
+      "slugify-unicode": 0.33,
+      "retry-backoff": 0.33,
+      "json-pointer": 0.67,
+      "roman-numerals": 0.67,
+      "queue-concurrency": 0,
+      "url-join": 0.33,
+      "word-wrap": 0.33,
+      "range-parse": 0.67,
+      "event-emitter-once": 0.67,
+      "money-rounding": 0,
+      "path-normalize": 0.33,
+      "tokenizer-escapes": 0.33,
+      "binary-search-bounds": 0.67,
+      "cron-next-run": 0.67,
+      "ini-parser": 0,
+      "diff-lines": 0.33,
+      "throttle-leading": 0.33,
+      "uuid-validate": 0.67
+    }
+  }
+}
