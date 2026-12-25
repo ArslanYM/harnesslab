@@ -21,3 +21,26 @@
 ### Quiz
 5. Why retry a 429 but not a 400?
 6. Why does `createModelClient` accept an optional `client` and `sleep`? What would testing look like without them?
+
+## 3. Tools, guards and why the agent can't cheat (Tasks 4–8)
+- A **tool** is three things: a name, a JSON schema the model reads, and a function our code runs. Results are **strings**, and long output is capped (head plus tail) so one noisy `npm test` can't flood the context.
+- The bash tool is the most powerful tool and the most dangerous. The guard is a **denylist** (sudo, curl, `git push`, absolute paths outside the run dir) plus a **minimal environment** (no API key). That's a speed bump, not a sandbox. A real sandbox is a container.
+- **Hidden-test grading:** the agent works on a copy, and the grader copies the result *again*, adds tests the agent never saw, and runs them. If the agent touched `hidden/` or `solution/`, the run is **contaminated** and graded as a failure.
+- `check-tasks` tests the tests: hidden tests must *fail* on the untouched repo (or the task is free) and *pass* on the reference solution (or the task is impossible).
+
+### Quiz
+1. Why cap tool output at head + tail instead of just the head?
+2. Name two ways an agent could "pass" without solving the task, and what stops each.
+3. Why is a denylist weaker than a container?
+
+## 4. Honest numbers (Tasks 10–12)
+- With 24 tasks, "62%" alone means little. You need an **interval**.
+- **Wilson** treats every run as independent. But 3 trials of the same task are correlated (an easy task passes all 3), so Wilson is **too narrow**.
+- A **cluster bootstrap** resamples *tasks* (with all their trials) 2,000 times and reads the 2.5th and 97.5th percentiles. That gives an honest interval.
+- A **paired Δ** compares two configs *on the same tasks*, which cancels out task difficulty. A Δ whose CI crosses 0 is "no evidence", not "no effect".
+- **pass^k** = the share of tasks solved in *every* trial. It measures reliability, which pass@1 hides.
+
+### Quiz
+1. Why does resampling tasks give a wider interval than Wilson?
+2. Config A beats B by 5 points, CI [−3, +12]. What can you claim?
+3. Why seed the bootstrap's random number generator?

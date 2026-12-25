@@ -1,0 +1,75 @@
+# Start here (author's coding session)
+
+Everything except three pieces is built and tested. Those three are yours. Each has a skeleton with numbered `// STEP n:` comments and failing tests that tell you when you're done. Do them in this order, because each one unlocks the next.
+
+Open Claude Code in this folder. `CLAUDE.md` puts it in teaching mode: it explains, gives hints (concept → shape → line), and won't write these files for you unless you ask for the line.
+
+## 0. Warm up (5 min)
+
+```bash
+npm install
+npm test            # 40 tests fail on purpose; they're all in your three files
+npm run harnesslab -- --help
+npm run harnesslab -- check-tasks
+```
+
+## 1. `wilson()` in `src/report/stats.ts` (≈15 min)
+
+The warm-up: one formula, written out in the comments. It gives a confidence interval for a pass rate.
+
+```bash
+npx vitest run tests/stats.test.ts
+```
+
+Done when stats is 14/14. Bonus: `tests/report.test.ts` goes green too (8 tests), because the report uses your function.
+
+## 2. `applyEdit()` in `src/agent/tools/edit-match.ts` (≈30 min)
+
+The search-replace edit: find `oldStr` exactly once in a file and replace it. You get four steps: empty check, count matches, handle 0 or 2+ matches with a helpful error, then slice.
+
+```bash
+npx vitest run tests/edit-match.test.ts tests/tools.test.ts
+```
+
+Done when edit-match is 8/8 and tools is 38/38. Think about this: why is "found twice" an error instead of "replace the first one"?
+
+## 3. `runAgent()` in `src/agent/loop.ts` (≈1–2 h, the main event)
+
+The agent loop: ask the model, run its tool calls, feed the results back, stop on `finish`, no tool call, or max steps. You get seven steps, and the test names say which step each one checks.
+
+```bash
+npx vitest run tests/loop.test.ts      # run after every STEP
+npx vitest run tests/run-one.test.ts   # end-to-end with a fake model
+```
+
+Done when `npm test` is all green.
+
+## 4. First real run (≈2¢)
+
+**Predict first:** pass or fail? How many steps?
+
+```bash
+npm run harnesslab -- run --task date-off-by-one
+npm run harnesslab -- show runs/adhoc/traces/<the file it prints>
+```
+
+## 5. Pilot gate (plan Task 8b, about $1)
+
+Before the full bench, check that the switches move anything at all:
+
+```bash
+npm run harnesslab -- bench --configs full,baseline --k 5 --tasks <8 task ids> --dry-run
+npm run harnesslab -- bench --configs full,baseline --k 5 --tasks <8 task ids> --bench-id pilot
+```
+
+If the Δ for `baseline` has a CI that excludes 0, go on. If not, stop and rethink the tasks or the story. Record the result in `DECISIONS.md` either way.
+
+## 6. The full bench (about $4)
+
+```bash
+npm run harnesslab -- bench --dry-run
+npm run harnesslab -- bench --k 3
+npm run harnesslab -- export --format aider --out .aider.conf.yml
+```
+
+`bench` writes `site/public/report.json`, so the website shows real data. Then fill in the README's **Results** section. Only write the "+N points from flags" headline if the CIs support it.
