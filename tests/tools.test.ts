@@ -126,14 +126,14 @@ describe('file tools', () => {
 });
 
 describe('edit_file tool (needs AUTHOR Task 5: applyEdit)', () => {
-  it.skip('applies a single exact match', async () => {
+  it('applies a single exact match', async () => {
     mkdirSync(join(ctx.runDir, 'src'));
     writeFileSync(join(ctx.runDir, 'src/a.js'), 'const x = 1;\n');
     const r = await tool('edit_file').run({ path: 'src/a.js', old_str: 'x = 1', new_str: 'x = 2' }, ctx);
     expect(r.isError).toBe(false);
     expect(readFileSync(join(ctx.runDir, 'src/a.js'), 'utf8')).toBe('const x = 2;\n');
   });
-  it.skip('leaves the file untouched when the match fails', async () => {
+  it('leaves the file untouched when the match fails', async () => {
     writeFileSync(join(ctx.runDir, 'a.js'), 'abc');
     const r = await tool('edit_file').run({ path: 'a.js', old_str: 'zzz', new_str: 'y' }, ctx);
     expect(r.isError).toBe(true);
