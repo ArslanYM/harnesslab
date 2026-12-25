@@ -13,17 +13,22 @@ export function redactSecrets(text: string, secrets: string[]): string {
 export class Tracer {
   readonly file: string;
   private readonly secrets: string[];
+  private readonly onEvent?: (e: Record<string, unknown>) => void;
 
-  constructor(file: string, secrets: string[]) {
+  /** onEvent: optional live callback (e.g. the CLI's step log). Receives the redacted event. */
+  constructor(file: string, secrets: string[], onEvent?: (e: Record<string, unknown>) => void) {
     this.file = file;
     this.secrets = secrets;
+    this.onEvent = onEvent;
     mkdirSync(dirname(file), { recursive: true });
   }
 
   event(type: string, data: Record<string, unknown>): void {
     // Synchronous append: a crash mid-run still leaves every earlier event on disk.
     const line = JSON.stringify({ t: new Date().toISOString(), type, ...data });
-    appendFileSync(this.file, redactSecrets(line, this.secrets) + '\n');
+    const redacted = redactSecrets(line, this.secrets);
+    appendFileSync(this.file, redacted + '\n');
+    this.onEvent?.(JSON.parse(redacted));
   }
 }
 

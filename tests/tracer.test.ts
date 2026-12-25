@@ -46,3 +46,14 @@ describe('Tracer', () => {
     expect(t.file).toBe(f);
   });
 });
+
+describe('Tracer live callback', () => {
+  it('calls onEvent with each (redacted) event', () => {
+    const seen: any[] = [];
+    const t = new Tracer(tmpFile(), ['S3CRET'], e => seen.push(e));
+    t.event('tool_call', { name: 'bash', args: 'echo S3CRET' });
+    expect(seen).toHaveLength(1);
+    expect(seen[0].type).toBe('tool_call');
+    expect(seen[0].args).toBe('echo [REDACTED]');
+  });
+});

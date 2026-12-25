@@ -1,0 +1,7 @@
+{
+  "id": "date-off-by-one",
+  "category": "bug",
+  "prompt": "Bug report: our invoice dates look wrong. `formatDate(new Date(2026, 0, 5))` returns \"2026-0-5\" but it must return \"2026-01-05\" — zero-padded YYYY-MM-DD using the date's LOCAL year, month and day. While you're in there: `addDays(date, n)` must return a NEW Date n days later (n may be negative), correctly rolling over months and years, and it must NOT modify the date passed in. Fix both in src/dates.js.",
+  "visibleTestCmd": "node --test \"test/**/*.test.js\"",
+  "hiddenTestCmd": "node --test \"__hidden__/**/*.test.js\""
+}

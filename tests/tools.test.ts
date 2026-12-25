@@ -33,7 +33,8 @@ describe('checkCommand', () => {
     'cat ../hidden/a.test.js', `ls ${TASKS_ROOT}`, 'cat solution/a.js', 'rm -rf /']) {
     it(`denies: ${cmd}`, () => expect(checkCommand(cmd, ctx).kind).toBe('deny'));
   }
-  for (const cmd of ['node --test "test/**/*.test.js"', 'cat src/a.js', "sed -i '' 's/a/b/' src/a.js", 'ls -la 2>/dev/null', 'grep -rn foo src']) {
+  for (const cmd of ['node --test "test/**/*.test.js"', 'cat src/a.js', "sed -i '' 's/a/b/' src/a.js", 'ls -la 2>/dev/null', 'grep -rn foo src',
+    "cat > check.mjs <<'EOF'\n// verify edge cases\nconst x = 1; // done\nEOF", 'echo hi > /tmp/scratch.txt']) {
     it(`allows: ${cmd}`, () => expect(checkCommand(cmd, ctx).kind).toBe('allow'));
   }
   it('allows absolute paths inside the run dir', () => {

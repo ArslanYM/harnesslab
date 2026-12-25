@@ -12,6 +12,7 @@ const DENY: Array<[RegExp, string]> = [
   [/__hidden__/, 'grading files are off limits'],
 ];
 const ALLOWED_ABS = ['/dev/null', '/dev/stdout', '/dev/stderr'];
+const ALLOWED_PREFIXES = ['/tmp/', '/private/tmp/'];
 
 function realOrSame(p: string): string { try { return realpathSync(p); } catch { return p; } }
 
@@ -23,7 +24,8 @@ export function checkCommand(cmd: string, ctx: ToolContext): Decision {
   const roots = [ctx.runDir, realOrSame(ctx.runDir)];
   for (const m of cmd.matchAll(/(?:^|[\s'"=<>|;&(])(\/[^\s'";|&)<>]*)/g)) {
     const p = m[1]!;
-    if (ALLOWED_ABS.includes(p)) continue;
+    if (!/^\/[A-Za-z0-9._~-]/.test(p)) continue; // "//" comments, lone "/" in regexes etc. are not paths
+    if (ALLOWED_ABS.includes(p) || ALLOWED_PREFIXES.some(a => p.startsWith(a))) continue;
     if (roots.some(r => p === r || p.startsWith(r + '/'))) continue;
     return { kind: 'deny', reason: `absolute path outside the run dir: ${p} (use relative paths)` };
   }
