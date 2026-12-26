@@ -69,4 +69,18 @@ describe('runOne (needs AUTHOR Task 7)', () => {
     expect(seenDir).not.toBe('');
     expect(existsSync(seenDir)).toBe(false);
   });
+
+  it('prices call by call: tiers by each prompt, cache writes counted, and "/" in a label is safe', async () => {
+    const [task] = loadTasks(root);
+    const tracesDir = mkdtempSync(join(tmpdir(), 'hl-traces-'));
+    const fake = fakeModel([{ toolCalls: [{ name: 'bash', args: { command: 'true' } }] }, { content: 'done' }]);
+    // Two calls of 100 tokens: together over the tier, each on its own under it.
+    const client = { chat: async (req: any) => { const r = await fake.chat(req); return { ...r, usage: { ...r.usage, cacheWriteTokens: 50 } }; } };
+    const model: ModelSpec = { ...spec, label: 'openrouter/a/b', price: { ...spec.price, cacheWrite: 4, tiers: [{ above: 150, inputHit: 99, inputMiss: 99, output: 99 }] } };
+    const rec = await runOne({ task: task!, model, config: baseline, client, benchId: 'b', trial: 0, tracesDir, tasksRoot: root, apiKey: 'unused' });
+    expect(rec.usage.cacheWriteTokens).toBe(100);
+    expect(rec.costUsd).toBeCloseTo(2 * (50 * 4 + 50 * 1 + 10 * 2) / 1e6, 12);
+    expect(rec.model).toBe('openrouter/a/b');
+    expect(readTrace(join(tracesDir, `${rec.runId}.jsonl`)).at(-1)!.type).toBe('run_end');
+  });
 });

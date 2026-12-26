@@ -57,3 +57,12 @@ v1.1 ships as `npx harnesslab`: one esbuild bundle (`dist/cli.js`, `openai` exte
 ## D8 · npm name: `@arslanym/harnesslab` (2026-12-26)
 npm refused to publish `harnesslab` because it is "too similar" to an existing, unrelated package, `harness-lab`; npm ignores punctuation when it compares names. The author chose the scoped name `@arslanym/harnesslab`, which npm itself suggested and which is guaranteed to be accepted. The project, repo, website and the installed command all stay `harnesslab`. Users run `npx @arslanym/harnesslab …`, or `npm install -g @arslanym/harnesslab` and then `harnesslab …`. `findPackageRoot` accepts both names, so older checkouts still work.
 
+## D9 · Providers in v1.2 (2026-12-26)
+Any model, one key per provider. Background and sources: `docs/research/multi-provider.md`.
+- **Two transports.** The OpenAI-compatible client with a few quirk flags, and a native Anthropic Messages adapter over plain `fetch` (no new dependency, and the raw blocks and usage stay ours). Anthropic's OpenAI-compatible endpoint was rejected: it has no prompt caching, which would inflate Claude's $/task. The internal format stays OpenAI chat format; Claude's own blocks travel on the assistant message and are sent back unchanged, so the loop has no provider branches.
+- **Claude gets no temperature and no refusal fallback.** API version 2026-10-21 rejects sampling parameters, and a fallback would score another model's answer.
+- **A vendor's key only goes to that vendor.** `harnesslab.models.json` is read from the working folder, which may be someone else's repo, so an entry can't send `OPENAI_API_KEY` (or `HARNESSLAB_API_KEY`) to another host. A gateway needs a variable of its own. Variable names must end in `_API_KEY`, so a file can't pick up `AWS_SECRET_ACCESS_KEY` either.
+- **`./.env` first, for every name.** An old `.env` with `HARNESSLAB_API_KEY` beats an exported `DEEPSEEK_API_KEY`, as it did in 1.1.
+- **No price, no run.** Order: the user's entry, a dated built-in price, then OpenRouter's catalog for `openrouter/*`. The catalog shows the cheapest host, so for those models the recorded cost is OpenRouter's own `usage.cost`.
+- **Resume refuses a changed model but keeps the old price.** `id`, `baseURL`, `headers`, `extraBody` and `quirks` change what the model answers. The price doesn't, so a resumed bench keeps the one it started with and says so.
+- **Cost is metered per call,** because long-prompt tiers depend on one request's length, not on the run's total.

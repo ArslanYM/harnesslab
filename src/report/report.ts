@@ -18,10 +18,11 @@ function orderBy(items: string[], known: string[]): string[] {
   return [...items].sort((a, b) => idx(a) - idx(b));
 }
 
-export function buildReport(all: RunRecord[], k: number): ReportData {
+/** `modelOrder`: row order (the bench's own --models order, else the built-in aliases). */
+export function buildReport(all: RunRecord[], k: number, modelOrder: string[] = MODELS.map(m => m.label)): ReportData {
   // Error runs (API outage, crash) say nothing about the model: they count in stopReasons, not in pass rates.
   const records = all.filter(r => r.stopReason !== 'error');
-  const models = orderBy([...new Set(all.map(r => r.model))], MODELS.map(m => m.label));
+  const models = orderBy([...new Set(all.map(r => r.model))], modelOrder);
   const configs = orderBy([...new Set(all.map(r => r.config))], DEFAULT_CONFIGS.map(c => c.name));
   const taskIds = [...new Set(records.map(r => r.taskId))].sort();
 
@@ -103,6 +104,10 @@ export function renderMarkdown(d: ReportData): string {
     lines.push(`| ${task} | ${cols.map(c => (cells[c] ? `${cells[c]!.passed}/${cells[c]!.n}` : '')).join(' | ')} |`);
   }
   lines.push('', '### Stop reasons', '', ...d.rows.map(r => `- ${r.model}/${r.config}: ${Object.entries(r.stopReasons).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')}`));
+  if (d.models) {
+    lines.push('', '### Models', '', '| model | provider and id | $/1M: input, cached, output | price from |', '|---|---|---|---|',
+      ...Object.entries(d.models).map(([label, m]) => `| ${label} | ${m.provider ?? 'custom'} \`${m.id}\` | ${m.price.inputMiss}, ${m.price.inputHit}, ${m.price.output}${m.price.tiers ? ' (more for long prompts)' : ''} | ${m.priceSource ?? 'unrecorded'} |`));
+  }
   return lines.join('\n') + '\n';
 }
 

@@ -11,6 +11,12 @@ describe('redactSecrets', () => {
     const out = redactSecrets('key=MYSECRET123 other=sk-abcdefghijklmnopqrstu end', ['MYSECRET123']);
     expect(out).toBe('key=[REDACTED] other=[REDACTED] end');
   });
+  it('knows other vendors\' key shapes, and leaves ordinary words alone', () => {
+    for (const k of ['sk-ant-api03-abc_DEF-0123456789', 'sk-or-v1-0123456789abcdef0123', 'sk-proj-abc_DEF-0123456789', 'gsk_0123456789abcdefghijABCDEF', `AIza${'x'.repeat(35)}`]) {
+      expect(redactSecrets(`key ${k}.`, [])).toBe('key [REDACTED].');
+    }
+    expect(redactSecrets('task-or-something-longer-than-that', [])).toBe('task-or-something-longer-than-that');
+  });
   it('ignores empty secrets', () => {
     expect(redactSecrets('hello', [''])).toBe('hello');
   });

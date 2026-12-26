@@ -18,8 +18,23 @@ export interface HarnessConfig {
   maxSteps: number;
 }
 
-/** USD per 1M tokens. */
-export interface Price { inputHit: number; inputMiss: number; output: number }
+/** USD per 1M tokens. inputHit = read from the prompt cache; cacheWrite = written to it (absent: billed as inputMiss). */
+export interface Rates { inputHit: number; inputMiss: number; output: number; cacheWrite?: number }
+/** `tiers`: a request whose prompt is longer than `above` tokens is billed entirely at that tier's rates. */
+export interface Price extends Rates { tiers?: Array<Rates & { above: number }> }
+
+/** Where a provider's OpenAI-compatible (or Messages) API differs. See src/providers/presets.ts. */
+export interface Quirks {
+  /** 'omit' never sends a temperature (many reasoning models reject it). Default: send it if one is set. */
+  temperature?: 'send' | 'omit';
+  /** Cap on output tokens per call. Unset: nothing is sent (Anthropic requires one, so it has a default). */
+  maxTokens?: number;
+  maxTokensParam?: 'max_tokens' | 'max_completion_tokens';
+  /** 'strip' removes reasoning fields before the reply is sent back. Default 'echo'. */
+  reasoning?: 'echo' | 'strip';
+  /** Whether the model reasons before answering (for cost estimates). */
+  thinking?: boolean;
+}
 
 export interface ModelSpec {
   /** Our row label, e.g. "deepseek-flash-think". */
@@ -27,13 +42,28 @@ export interface ModelSpec {
   /** The provider's model id, e.g. "deepseek-flash". */
   id: string;
   baseURL: string;
+  /** Preset name ("deepseek", "anthropic", …) or "custom". Picks the transport and the key. */
+  provider?: string;
+  /** Env var holding the key, when it isn't the preset's own. */
+  apiKeyEnv?: string;
+  /** Extra HTTP headers (never credentials). */
+  headers?: Record<string, string>;
+  quirks?: Quirks;
   temperature?: number;
   /** Extra request fields, e.g. { thinking: { type: 'disabled' } }. */
   extraBody?: Record<string, unknown>;
   price: Price;
+  /** Where the price came from, e.g. "built-in 2026-12-26" or "harnesslab.models.json". */
+  priceSource?: string;
 }
 
-export interface Usage { promptTokens: number; cachedPromptTokens: number; completionTokens: number }
+export interface Usage {
+  promptTokens: number; cachedPromptTokens: number; completionTokens: number;
+  /** Prompt tokens written to the cache (only where the provider reports them). */
+  cacheWriteTokens?: number;
+  /** What the provider says this call cost (OpenRouter). Per call only, never summed. */
+  providerCostUsd?: number;
+}
 export interface ToolCall { id: string; name: string; argsJson: string }
 
 export interface ModelResponse {
@@ -103,4 +133,6 @@ export interface ReportData {
   perTaskCounts: Record<string, Record<string, { passed: number; n: number }>>;
   /** Runs left out because they ended in an infrastructure error. */
   errorRuns?: number;
+  /** What each model row ran on, from the bench manifest. */
+  models?: Record<string, { provider?: string; id: string; price: Price; priceSource?: string }>;
 }

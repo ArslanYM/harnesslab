@@ -2,7 +2,9 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const KEY_PATTERN = /sk-[A-Za-z0-9]{16,}/g;
+// A net under the exact-match redaction: key shapes (OpenAI-style, Anthropic, OpenRouter, Groq, Google).
+// The prefixed forms need a word boundary, or "task-…" matches.
+const KEY_PATTERN = /sk-[A-Za-z0-9]{16,}|\bsk-(?:ant|proj|or|svcacct)-[A-Za-z0-9_-]{16,}|\bgsk_[A-Za-z0-9]{20,}|\bAIza[A-Za-z0-9_-]{30,}/g;
 
 export function redactSecrets(text: string, secrets: string[]): string {
   let out = text;

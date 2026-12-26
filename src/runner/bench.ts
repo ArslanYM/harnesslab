@@ -2,7 +2,9 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HarnessConfig, ModelSpec, RunRecord, TaskSpec } from '../types.ts';
-import { costOf } from '../model.ts';
+import { costOf } from '../providers/pricing.ts';
+import { redactSecrets } from '../trace/tracer.ts';
+import { changedFields, pinPrice, recordedSpec, toStored, type StoredModel } from './manifest.ts';
 import { runOne, runIdFor, type RunOneOptions } from './run-one.ts';
 
 export interface Cell { taskId: string; model: string; config: string; trial: number }
@@ -24,8 +26,11 @@ export function planMatrix(tasks: TaskSpec[], models: ModelSpec[], configs: Harn
 }
 
 export function isThinking(m: ModelSpec): boolean {
-  const thinking = (m.extraBody?.thinking as { type?: string } | undefined)?.type;
-  return thinking !== 'disabled';
+  if (m.quirks?.thinking !== undefined) return m.quirks.thinking;
+  const body = m.extraBody ?? {};
+  // The off switches of DeepSeek/Claude/GLM, Qwen, and OpenAI-style APIs. Unknown means yes: estimates err high.
+  return (body.thinking as { type?: string } | undefined)?.type !== 'disabled'
+    && body.enable_thinking !== false && body.reasoning_effort !== 'none';
 }
 
 export interface PerRunEstimate { prompt: number; cachedShare: number; completion: number; reasonerCompletionMultiplier: number }
@@ -38,7 +43,13 @@ export function estimateCost(cells: Cell[], models: ModelSpec[], perRun: PerRunE
     const m = models.find(x => x.label === cell.model);
     if (!m) continue;
     const completion = perRun.completion * (isThinking(m) ? perRun.reasonerCompletionMultiplier : 1);
-    total += costOf({ promptTokens: perRun.prompt, cachedPromptTokens: Math.round(perRun.prompt * perRun.cachedShare), completionTokens: completion }, m.price);
+    const cached = Math.round(perRun.prompt * perRun.cachedShare);
+    total += costOf({
+      promptTokens: perRun.prompt, cachedPromptTokens: cached, completionTokens: completion,
+      // Where cache writes cost extra, assume every uncached token is written.
+      ...(m.price.cacheWrite !== undefined && { cacheWriteTokens: perRun.prompt - cached }),
+      // A run is many short calls, so its total must not push it into a long-prompt tier.
+    }, { ...m.price, tiers: undefined });
   }
   return total;
 }
@@ -55,7 +66,11 @@ export interface BenchOptions {
   concurrency: number;
   maxUsd: number;
   dryRun: boolean;
-  apiKey: string;
+  /** The key for every model, unless keyFor is given. */
+  apiKey?: string;
+  keyFor?: (model: ModelSpec) => string;
+  /** Every loaded key, for redacting traces and bench.json. */
+  secrets?: string[];
   tasksRoot: string;
   /** Inject for tests. Default: the real runOne. */
   runOneFn?: (o: RunOneOptions) => Promise<RunRecord>;
@@ -89,7 +104,16 @@ export function latestPerCell(records: RunRecord[]): RunRecord[] {
   return [...m.values()];
 }
 
-export interface BenchMeta { benchId: string; k: number; models: string[]; configs: string[]; tasks: string[] }
+export interface BenchMeta {
+  benchId: string; k: number; models: string[]; configs: string[]; tasks: string[];
+  /** label → what it ran on. Absent in benches from before 1.2. */
+  specs?: Record<string, StoredModel>;
+}
+
+export function readMeta(dir: string): BenchMeta | undefined {
+  const file = join(dir, 'bench.json');
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as BenchMeta : undefined;
+}
 
 /** Keep only records that belong to the bench's matrix (models × configs × tasks × trials < k). */
 export function inMatrix(records: RunRecord[], meta: Pick<BenchMeta, 'k' | 'models' | 'configs' | 'tasks'>): RunRecord[] {
@@ -105,19 +129,25 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
   const resultsFile = join(dir, 'results.jsonl');
   const metaFile = join(dir, 'bench.json');
   const meta: BenchMeta = { benchId: o.benchId, k: o.k, models: o.models.map(m => m.label), configs: o.configs.map(c => c.name), tasks: o.tasks.map(t => t.id) };
-  if (existsSync(metaFile)) {
-    const old = JSON.parse(readFileSync(metaFile, 'utf8')) as BenchMeta;
-    if (!sameMatrix(old, meta)) {
-      throw new Error(`bench "${o.benchId}" already exists with different settings (k=${old.k}; models ${old.models.join(',')}; configs ${old.configs.join(',')}; ${old.tasks.length} tasks). Use a new --bench-id, or repeat the original settings to resume.`);
-    }
+  const old = readMeta(dir);
+  if (old && !sameMatrix(old, meta)) {
+    throw new Error(`bench "${o.benchId}" already exists with different settings (k=${old.k}; models ${old.models.join(',')}; configs ${old.configs.join(',')}; ${old.tasks.length} tasks). Use a new --bench-id, or repeat the original settings to resume.`);
   }
+  const models = o.models.map(m => {
+    const recorded = recordedSpec(old?.specs, m.label);
+    if (!recorded) return m;
+    const changed = changedFields(recorded, m);
+    if (changed.length) throw new Error(`bench "${o.benchId}": model "${m.label}" has changed since it started (${changed.join(', ')}). Use a new --bench-id, or restore the original entry to resume.`);
+    return pinPrice(m, recorded);
+  });
+  meta.specs = Object.fromEntries(models.map(m => [m.label, recordedSpec(old?.specs, m.label) ?? toStored(m)]));
   const allLines = readResults(resultsFile);
   const existing = inMatrix(latestPerCell(allLines), meta);
   // Error runs (bad key, outage, crash) are kept in the file but retried: they say nothing about the model.
   const done = new Set(existing.filter(r => r.stopReason !== 'error').map(key));
-  const cells = planMatrix(o.tasks, o.models, o.configs, o.k);
+  const cells = planMatrix(o.tasks, models, o.configs, o.k);
   const todo = cells.filter(c => !done.has(key(c)));
-  const estimateUsd = estimateCost(todo, o.models);
+  const estimateUsd = estimateCost(todo, models);
   // Everything already paid for counts against the budget, including the error runs being retried.
   let spentUsd = allLines.reduce((s, r) => s + r.costUsd, 0);
   o.onPlan?.({ cells: cells.length, todo: todo.length, estimateUsd, spentUsd });
@@ -126,11 +156,12 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
   if (todo.length && spentUsd + estimateUsd > o.maxUsd) throw new BudgetError(estimateUsd, o.maxUsd, spentUsd);
 
   mkdirSync(join(dir, 'traces'), { recursive: true });
-  writeFileSync(metaFile, JSON.stringify(meta, null, 2));
+  // Specs hold no key; this is the net under that. (Short strings are not keys, and would chew up the JSON.)
+  writeFileSync(metaFile, redactSecrets(JSON.stringify(meta, null, 2), [o.apiKey ?? '', ...(o.secrets ?? [])].filter(s => s.length >= 8)));
 
   const runOneFn = o.runOneFn ?? runOne;
   const byTask = new Map(o.tasks.map(t => [t.id, t]));
-  const byModel = new Map(o.models.map(m => [m.label, m]));
+  const byModel = new Map(models.map(m => [m.label, m]));
   const byConfig = new Map(o.configs.map(c => [c.name, c]));
   const results = new Map(existing.filter(r => done.has(key(r))).map(r => [key(r), r]));
   const perRunEstimate = todo.length ? estimateUsd / todo.length : 0;
@@ -158,7 +189,7 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
       inFlight++;
       let rec: RunRecord;
       try {
-        rec = await runOneFn({ task, model, config, apiKey: o.apiKey, benchId: o.benchId, trial: cell.trial, tracesDir: join(dir, 'traces'), tasksRoot: o.tasksRoot });
+        rec = await runOneFn({ task, model, config, apiKey: o.keyFor?.(model) ?? o.apiKey ?? '', secrets: o.secrets, benchId: o.benchId, trial: cell.trial, tracesDir: join(dir, 'traces'), tasksRoot: o.tasksRoot });
       } catch {
         rec = {
           benchId: o.benchId, runId: runIdFor(cell.taskId, cell.model, cell.config, cell.trial), taskId: cell.taskId, model: cell.model,

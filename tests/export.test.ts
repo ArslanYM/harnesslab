@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toAiderYaml } from '../src/export/aider.ts';
 import { findConfig, findModel } from '../harnesslab.config.ts';
+import { resolveModel, validateEntries } from '../src/providers/registry.ts';
 import type { ReportRow } from '../src/types.ts';
 
 const row = {
@@ -36,5 +37,19 @@ describe('toAiderYaml', () => {
     const y = toAiderYaml({ model: findModel('deepseek-flash-think'), config: findConfig('full'), row, testCmd: 'npm test' });
     for (const l of y.split('\n')) expect([...l].length).toBeLessThanOrEqual(80);
     expect(y).toMatch(/^#\s+- thinking mode ON/m);
+  });
+  it('names other providers the way Aider does', () => {
+    const name = (model: string) => toAiderYaml({ model: resolveModel(model), config: findConfig('full'), row, testCmd: 'npm test' }).match(/^model: (.*)$/m)![1];
+    expect(name('openrouter/z-ai/glm-5.3-flash')).toBe('openrouter/z-ai/glm-5.3-flash');
+    expect(name('anthropic/claude-haiku-5-5')).toBe('anthropic/claude-haiku-5-5');
+    expect(name('google/gemini-3.8-flash')).toBe('gemini/gemini-3.8-flash');
+    expect(name('qwen/qwen3.8-flash')).toBe('dashscope/qwen3.8-flash');
+  });
+  it('a custom endpoint exports as openai/<id> with a note about its address', () => {
+    const [entry] = validateEntries([{ label: 'mine', id: 'org/m', baseURL: 'https://h.example/v1', extraBody: { seed: 1 } }]);
+    const y = toAiderYaml({ model: resolveModel('mine', [entry!]), config: findConfig('full'), row, testCmd: 'npm test' });
+    expect(y).toContain('model: openai/org/m');
+    expect(y).toMatch(/^# .*https:\/\/h\.example\/v1$/m);
+    expect(y).toMatch(/^#\s+- extra request fields/m);
   });
 });

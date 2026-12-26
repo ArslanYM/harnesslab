@@ -1,14 +1,14 @@
-// Models, prices and the default harness configs. Prices: see DECISIONS.md D1 (PEAK, USD per 1M tokens, checked 2026-12-26).
+// The short model aliases and the default harness configs. Other models: "provider/model-id" or
+// ./harnesslab.models.json (see src/providers/). Prices: DECISIONS.md D1 (PEAK, USD per 1M tokens, checked 2026-12-26).
 import type { HarnessConfig, ModelSpec } from './src/types.ts';
+import { DEEPSEEK_FLASH_PRICE, DEEPSEEK_PRO_PRICE, PRESETS } from './src/providers/presets.ts';
 
-const DEEPSEEK = 'https://api.deepseek.com';
-const FLASH_PRICE = { inputHit: 0.006, inputMiss: 0.30, output: 1.20 };
-const PRO_PRICE = { inputHit: 0.044, inputMiss: 1.32, output: 3.96 };
+const deepseek = { provider: 'deepseek', baseURL: PRESETS.deepseek!.baseURL };
 
 export const MODELS: ModelSpec[] = [
-  { label: 'deepseek-flash', id: 'deepseek-flash', baseURL: DEEPSEEK, extraBody: { thinking: { type: 'disabled' } }, price: FLASH_PRICE },
-  { label: 'deepseek-flash-think', id: 'deepseek-flash', baseURL: DEEPSEEK, extraBody: { thinking: { type: 'enabled' } }, price: FLASH_PRICE },
-  { label: 'deepseek-v4-pro', id: 'deepseek-v4-pro', baseURL: DEEPSEEK, price: PRO_PRICE },
+  { label: 'deepseek-flash', id: 'deepseek-flash', ...deepseek, extraBody: { thinking: { type: 'disabled' } }, price: DEEPSEEK_FLASH_PRICE },
+  { label: 'deepseek-flash-think', id: 'deepseek-flash', ...deepseek, extraBody: { thinking: { type: 'enabled' } }, price: DEEPSEEK_FLASH_PRICE },
+  { label: 'deepseek-v4-pro', id: 'deepseek-v4-pro', ...deepseek, price: DEEPSEEK_PRO_PRICE },
 ];
 
 const base = { maxSteps: 25 };

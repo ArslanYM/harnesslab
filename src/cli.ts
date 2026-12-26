@@ -4,11 +4,18 @@ import { parseArgs } from 'node:util';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_CONFIGS, MODELS, findConfig, findModel } from '../harnesslab.config.ts';
-import type { HarnessConfig, RunRecord } from './types.ts';
+import { DEFAULT_CONFIGS, MODELS, findConfig } from '../harnesslab.config.ts';
+import type { HarnessConfig, ModelSpec, Price, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
-import { BudgetError, inMatrix, latestPerCell, readResults, runBench, type BenchMeta } from './runner/bench.ts';
+import { BudgetError, inMatrix, latestPerCell, readMeta, readResults, runBench, type BenchMeta } from './runner/bench.ts';
+import { fromStored, pinPrice, recordedSpec, samePrice } from './runner/manifest.ts';
+import { createClient } from './providers/client.ts';
+import { CHECK_MAX_TOKENS, checkModel, type CheckStep } from './providers/check.ts';
+import { KeyStore, MissingKeyError, keyRule } from './providers/keys.ts';
+import { KNOWN_MODELS, PRESETS } from './providers/presets.ts';
+import { callCost, priceHelp, withPrice } from './providers/pricing.ts';
+import { MODELS_FILE, labelOf, loadModelsFile, resolveModel, type ResolvedModel } from './providers/registry.ts';
 import { addSandboxDeny, sandboxAvailable, workDirClash } from './util/sandbox.ts';
 import { PACKAGE_ROOT } from './util/paths.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
@@ -25,6 +32,8 @@ const TASKS = join(ROOT, 'tasks');
 const WORK = real(process.cwd());
 let RUNS = join(WORK, 'runs');
 const ENV_FILE = join(WORK, '.env');
+// Every key this process reads goes through here, so traces and error messages can be scrubbed of all of them.
+const keys = new KeyStore(ENV_FILE);
 // Agent commands may read none of it: not the package (hidden tests, solutions), not the user's folder (.env, runs/).
 addSandboxDeny(ROOT);
 addSandboxDeny(TASKS);
@@ -50,7 +59,7 @@ function help(): string {
     banner(t, VERSION), '',
     `  ${t.muted('usage')}  ${INVOKE} ${t.sky('<command>')} ${t.muted('[options]')}`, '',
     ...cmd('run', 'one task, one model, one config, with a live step log',
-      '--task <id> [--model <label>] [--config <name>]',
+      '--task <id> [--model <name>] [--config <name>]',
       '[--edit whole|search-replace] [--test-feedback on|off]',
       '[--todo on|off] [--tool-repair on|off] [--max-steps N]'), '',
     ...cmd('bench', 'the matrix: tasks × models × configs × k, budget-guarded',
@@ -61,42 +70,48 @@ function help(): string {
       'REPORT.md, report.json and the website data',
       '[--bench-id <id>] (default: newest) [--runs-dir <dir>]',
       '[--no-write] (print only, write nothing)'), '',
+    ...cmd('models', 'providers, which keys are set, and the known prices'), '',
+    ...cmd('check-model', 'a tiny live call: key, tool call, second turn, usage',
+      '<provider/model-id>  (under a cent on a cheap model)'), '',
     ...cmd('show', 'replay a saved trace as a step log', '<trace.jsonl>'), '',
     ...cmd('export', 'write the winning config for a model as an Aider config',
-      '--format aider [--bench-id <id>] [--model <label>]',
+      '--format aider [--bench-id <id>] [--model <name>]',
       '[--test-cmd "npm test"] [--out file] [--runs-dir <dir>]'), '',
     ...cmd('check-tasks', 'verify fixtures: hidden tests fail on repo/, pass on',
       'solution/   [--only <id>]'), '',
     `  ${label('models')}${MODELS.map(m => m.label).join(sep())}`,
+    `  ${label('')}${t.muted(`or <provider>/<model-id>, or a label from ./${MODELS_FILE}`)}`,
     `  ${label('configs')}${DEFAULT_CONFIGS.map(x => x.name).join(sep())}`,
   ].join('\n');
 }
 
 /**
- * The key comes from ./.env in the current folder, or else from an exported HARNESSLAB_API_KEY. It is read by
- * this process only and never put into any environment (no `--env-file`, no process.env), and tool subprocesses
- * get an allowlisted env (safeEnv), so no agent command and no `ps -E` inside the sandbox can see it.
+ * The model's key comes from ./.env in the current folder, or else from an exported variable. It is read by this
+ * process only and never put into any environment (no `--env-file`, no process.env), and tool subprocesses get an
+ * allowlisted env (safeEnv), so no agent command and no `ps -E` inside the sandbox can see it.
  */
-function apiKey(): string {
-  let k: string | undefined;
-  if (existsSync(ENV_FILE)) {
-    const line = readFileSync(ENV_FILE, 'utf8').split('\n').find(l => /^\s*HARNESSLAB_API_KEY\s*=/.test(l));
-    k = line?.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
-  }
-  k ??= process.env.HARNESSLAB_API_KEY?.trim() || undefined;
-  if (!k) {
+function apiKey(model: ResolvedModel): string {
+  try {
+    const { key, notice } = keys.keyFor(model);
+    if (notice) console.error(`\n  ${t.muted(notice)}`);
+    return key;
+  } catch (e) {
+    if (!(e instanceof MissingKeyError)) throw e;
+    const [name, legacy] = e.names;
     console.error([
       '',
       `  ${t.fail('no API key found.')} ${t.muted('Nothing was called and nothing was spent.')}`,
-      `  ${t.muted('Give harnesslab a key for an OpenAI-compatible endpoint (DeepSeek by default) in one of two ways:')}`,
-      `    ${t.ink('export HARNESSLAB_API_KEY=sk-...')}`,
-      `    ${t.ink('echo HARNESSLAB_API_KEY=sk-... > .env')}   ${t.muted(`(a .env in the folder you run from: ${WORK})`)}`,
+      `  ${t.muted(`Give harnesslab the key for ${model.label} (${e.host}) in one of two ways:`)}`,
+      `    ${t.ink(`export ${name}=...`)}`,
+      `    ${t.ink(`echo ${name}=... >> .env`)}   ${t.muted(`(a .env in the folder you run from: ${WORK})`)}`,
+      ...(legacy ? [`  ${t.muted(`${legacy} works too (DeepSeek only).`)}`] : []),
       '',
     ].join('\n'));
     process.exit(2);
   }
-  return k;
 }
+
+const priceText = (p: Price) => `$${p.inputMiss} in · $${p.inputHit} cached · $${p.output} out${p.tiers ? ' (more if long)' : ''}`;
 
 const onOff = (v: string | undefined, name: string): boolean | undefined => {
   if (v === undefined) return undefined;
@@ -176,14 +191,14 @@ async function cmdRun(argv: string[]): Promise<void> {
     ...(repair !== undefined && { toolRepair: repair }),
     ...(values['max-steps'] && { maxSteps: posInt(values['max-steps'], 'max-steps') }),
   };
-  const model = findModel(values.model!);
+  const model = await withPrice(resolveModel(values.model!, loadModelsFile(WORK)));
   requireSandbox();
-  const key = apiKey(); // fail fast, before anything is printed or called
+  const key = apiKey(model); // fail fast, before anything is printed or called
   printRunHeader('run', task.id, task.category, model.label, config);
 
   const tracesDir = join(RUNS, 'adhoc', 'traces');
   const rec = await runOne({
-    task, model, config, apiKey: key, benchId: 'adhoc', trial: Date.now() % 100000,
+    task, model, config, apiKey: key, secrets: keys.secrets(), benchId: 'adhoc', trial: Date.now() % 100000,
     tracesDir, tasksRoot: TASKS, onEvent: stepPrinter(),
   });
   console.log('\n' + resultCard(t, rec));
@@ -220,7 +235,9 @@ async function cmdBench(argv: string[]): Promise<void> {
     'bench-id': { type: 'string' }, 'dry-run': { type: 'boolean', default: false }, 'runs-dir': { type: 'string' },
   } });
   useRunsDir(values['runs-dir']);
-  const models = (list(values.models) ?? ['deepseek-flash']).map(findModel);
+  const entries = loadModelsFile(WORK);
+  const resolved = (list(values.models) ?? ['deepseek-flash']).map(name => resolveModel(name, entries))
+    .filter((m, i, all) => all.findIndex(x => x.label === m.label) === i);
   const configs = (list(values.configs) ?? DEFAULT_CONFIGS.map(c => c.name)).map(findConfig);
   const all = loadTasks(TASKS);
   const wanted = list(values.tasks);
@@ -230,8 +247,16 @@ async function cmdBench(argv: string[]): Promise<void> {
   const benchId = values['bench-id'] ?? `bench-${stamp()}`;
   if (!SAFE_ID.test(benchId)) throw new Error('--bench-id may use letters, digits, ".", "_" and "-" only');
   const dryRun = values['dry-run']!;
+  // A resumed bench keeps the prices it recorded; anything new is priced now, or refused.
+  const specs = readMeta(join(RUNS, benchId))?.specs;
+  const models: ModelSpec[] = await Promise.all(resolved.map(async m => {
+    const recorded = recordedSpec(specs, m.label);
+    if (!recorded) return withPrice(m);
+    if (m.price && !samePrice(m.price, recorded.price)) console.error(`\n  ${t.muted(`${m.label}: the price has changed; this bench keeps the one it started with`)}`);
+    return pinPrice(m, recorded);
+  }));
   if (!dryRun) requireSandbox();
-  const key = dryRun ? '' : apiKey(); // fail fast, before the plan is printed
+  const modelKeys = new Map(dryRun ? [] : models.map(m => [m.label, apiKey(m)])); // fail fast, before the plan is printed
 
   console.log('\n' + header(t, dryRun ? 'bench · dry run' : 'bench') + '\n');
   const live = process.stdout.isTTY;
@@ -241,7 +266,7 @@ async function cmdBench(argv: string[]): Promise<void> {
   try {
     const records = await runBench({
       benchId, runsDir: RUNS, tasks, models, configs, k, concurrency, maxUsd, dryRun,
-      apiKey: key, tasksRoot: TASKS,
+      keyFor: m => modelKeys.get(m.label)!, secrets: keys.secrets(), tasksRoot: TASKS,
       onPlan: p => {
         const over = p.todo > 0 && p.spentUsd + p.estimateUsd > maxUsd;
         planOverBudget = over;
@@ -252,10 +277,13 @@ async function cmdBench(argv: string[]): Promise<void> {
           `${label('to run')}${p.todo}${p.todo < p.cells ? m(`  (${p.cells - p.todo} already in results.jsonl, resuming)`) : ''}`,
           `${label('models')}${models.map(x => x.label).join(sep())}`,
           `${label('configs')}${configs.map(c => c.name).join(sep())}`,
-          `${label('estimate')}~$${p.estimateUsd.toFixed(2)} ${m('at peak prices')}${p.spentUsd > 0 ? m(` + $${p.spentUsd.toFixed(2)} already spent`) : ''}`,
+          `${label('estimate')}~$${p.estimateUsd.toFixed(2)} ${m(models.every(x => x.provider === 'deepseek') ? 'at peak prices' : 'at list prices')}${p.spentUsd > 0 ? m(` + $${p.spentUsd.toFixed(2)} already spent`) : ''}`,
           `${label('budget')}$${maxUsd.toFixed(2)}  ${over ? t.fail('✗ over budget') : t.pass('✓ within budget')}`,
           `${label('sandbox')}${sandboxLine()}`,
         ]) + '\n');
+        console.log(`  ${m('prices per 1M tokens')}`);
+        for (const x of models) console.log(`  ${x.label}  ${m(priceText(x.price))}\n    ${m(`from ${x.priceSource ?? 'harnesslab.config.ts'}`)}`);
+        console.log('');
       },
       onStop: reason => { stoppedEarly = reason; },
       onProgress: p => {
@@ -272,12 +300,12 @@ async function cmdBench(argv: string[]): Promise<void> {
       },
     });
     if (dryRun) {
-      console.log(`  ${t.muted('dry run: nothing was called. Drop --dry-run to start.')}\n`);
+      console.log(`  ${t.muted('dry run: no model was called. Drop --dry-run to start.')}\n`);
       if (planOverBudget) process.exitCode = 3; // same code a real run would refuse with
       return;
     }
     if (stoppedEarly === 'budget') console.log(`\n  ${t.fail('⚠ stopped early: the next runs would pass --max-usd.')}\n    ${t.muted('Re-run the same command with a higher --max-usd to resume.')}`);
-    if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')}\n    ${t.muted('Check the key and the provider status, then re-run the same command;')}\n    ${t.muted('error runs are retried.')}`);
+    if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')}\n    ${t.muted('Check the key and the provider status (check-model <model> says what')}\n    ${t.muted('fails), then re-run the same command; error runs are retried.')}`);
     if (stoppedEarly) process.exitCode = 4;
     if (records.length) writeReport(benchId);
   } catch (e) {
@@ -299,22 +327,24 @@ function newestBench(): string {
   return ids[0]!;
 }
 
-function loadBench(benchId: string): { records: RunRecord[]; k: number } {
+function loadBench(benchId: string): { records: RunRecord[]; k: number; meta?: BenchMeta } {
   const dir = join(RUNS, benchId);
   if (!SAFE_ID.test(benchId) || !existsSync(dir)) throw new Error(`no bench "${benchId}" in ${rel(RUNS)}`);
   // One record per cell (a retried error is superseded), and only cells in the bench's own matrix.
   let records = latestPerCell(readResults(join(dir, 'results.jsonl')));
-  const metaFile = join(dir, 'bench.json');
-  const meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, 'utf8')) as BenchMeta : undefined;
+  const meta = readMeta(dir);
   if (meta) records = inMatrix(records, meta);
   if (!records.length) throw new Error(`no results in ${rel(dir)}`);
-  return { records, k: meta?.k ?? Math.max(...records.map(r => r.trial)) + 1 };
+  return { records, k: meta?.k ?? Math.max(...records.map(r => r.trial)) + 1, meta };
 }
 
 /** Prints the terminal report; unless `write` is false, also writes REPORT.md, report.json and the website data. */
 function writeReport(benchId: string, write = true): void {
-  const { records, k } = loadBench(benchId);
-  const data = buildReport(records, k);
+  const { records, k, meta } = loadBench(benchId);
+  const data = buildReport(records, k, meta?.models);
+  if (meta?.specs) {
+    data.models = Object.fromEntries(Object.entries(meta.specs).map(([name, s]) => [name, { provider: s.provider, id: s.id, price: s.price, priceSource: s.priceSource }]));
+  }
   const dir = join(RUNS, benchId);
   if (write) {
     writeFileSync(join(dir, 'REPORT.md'), `# harnesslab report: ${benchId}\n\n${renderMarkdown(data)}`);
@@ -371,17 +401,98 @@ async function cmdExport(argv: string[]): Promise<void> {
   useRunsDir(values['runs-dir']);
   if (values.format !== 'aider') throw new Error(`unsupported --format "${values.format}" (supported: aider)`);
   const benchId = values['bench-id'] ?? newestBench();
-  const { records, k } = loadBench(benchId);
-  const data = buildReport(records, k);
+  const { records, k, meta } = loadBench(benchId);
+  const data = buildReport(records, k, meta?.models);
   const modelLabel = values.model ?? data.rows[0]?.model;
   if (!modelLabel) throw new Error('report has no rows');
   const best = bestConfig(data, modelLabel);
   if (!best) throw new Error(`no results for model "${modelLabel}" in ${benchId}`);
-  const yaml = toAiderYaml({ model: findModel(modelLabel), config: findConfig(best.config), row: best, testCmd: values['test-cmd']! });
+  // The bench recorded its models, so a model that is no longer (or never was) in the model file still exports.
+  const stored = recordedSpec(meta?.specs, modelLabel);
+  const model = stored ? fromStored(modelLabel, stored) : resolveModel(modelLabel, loadModelsFile(WORK));
+  const yaml = toAiderYaml({ model, config: findConfig(best.config), row: best, testCmd: values['test-cmd']! });
   // To stdout: always plain YAML, never coloured (even under FORCE_COLOR), so `export > file.yml` is a valid config.
   if (!values.out) { process.stdout.write(yaml); return; }
   writeFileSync(values.out, yaml);
   console.log(`\n  ${t.pass('✓')} wrote ${values.out}\n    ${t.muted(`${modelLabel} → ${best.config} (${Math.round(best.pass1.mean * 100)}% pass@1)`)}\n`);
+}
+
+// ── models ──────────────────────────────────────────────────────────────────
+async function cmdModels(argv: string[]): Promise<void> {
+  parseArgs({ args: argv, options: {} });
+  const entries = loadModelsFile(WORK);
+  const set = (name: string | undefined, usual?: string) => (name
+    ? `${t.pass('✓')} set${name === usual ? '' : t.muted(` (${name})`)}`
+    : t.muted('· not set'));
+  console.log('\n' + header(t, 'models') + '\n');
+  console.log(`  ${t.bold('provider'.padEnd(12))}${t.bold('key variable'.padEnd(21))}${t.bold('key')}`);
+  for (const [name, preset] of Object.entries(PRESETS)) {
+    const rule = keyRule({ label: name, provider: name, baseURL: preset.baseURL });
+    const state = preset.keyEnv ? set(keys.which(rule.names), preset.keyEnv) : t.muted('none needed (local)');
+    console.log(`  ${name.padEnd(12)}${(preset.keyEnv ?? '—').padEnd(21)}${state}`);
+  }
+  console.log(`\n  ${t.bold('models with settings built in or in ./' + MODELS_FILE)} ${t.muted('($ per 1M tokens)')}`);
+  // The user's own entries first claim their models, so a relabelled one isn't listed twice.
+  const names = [...MODELS.map(m => m.label), ...entries.map(labelOf), ...Object.keys(KNOWN_MODELS)];
+  const listed = new Set<string>();
+  for (const name of names) {
+    let m: ResolvedModel;
+    try { m = resolveModel(name, entries); } catch { continue; } // several entries for one model: listed by label
+    if (listed.has(m.label)) continue;
+    listed.add(m.label);
+    console.log(`  ${m.label}`);
+    if (m.price) console.log(`    ${priceText(m.price)}\n    ${t.muted(`from ${m.priceSource}`)}`);
+    else console.log(`    ${t.muted(m.provider === 'openrouter' ? 'price from OpenRouter\'s catalog at run time' : `no price: add one to ${MODELS_FILE}`)}`);
+    if (m.apiKeyEnv) console.log(`    ${t.muted(m.apiKeyEnv)}  ${set(keys.which([m.apiKeyEnv]), m.apiKeyEnv)}`);
+  }
+  console.log(`\n  ${t.muted('openrouter/<id> is priced from OpenRouter\'s public catalog. Any other')}`);
+  console.log(`  ${t.muted(`<provider>/<model-id> works once ./${MODELS_FILE} gives it a price.`)}\n`);
+}
+
+// ── check-model ─────────────────────────────────────────────────────────────
+async function cmdCheckModel(argv: string[]): Promise<void> {
+  const { positionals } = parseArgs({ args: argv, allowPositionals: true, options: {} });
+  const name = positionals[0];
+  if (!name) throw new Error('usage: check-model <provider/model-id>  (or a model label)');
+  const model = resolveModel(name, loadModelsFile(WORK));
+  const print = (s: CheckStep) => {
+    console.log(`  ${s.ok ? t.pass('✓') : t.fail('✗')} ${t.bold(s.name.padEnd(11))}${keys.redact(s.detail)}`);
+    if (s.fix) console.log(`      ${t.muted('fix:')} ${keys.redact(s.fix)}`);
+  };
+  console.log('\n' + header(t, 'check-model') + '\n');
+  console.log(`  ${label('model')}${model.label}`);
+  console.log(`  ${label('endpoint')}${t.muted(model.baseURL)}\n`);
+
+  let key: { key: string; name?: string; notice?: string };
+  try {
+    key = keys.keyFor(model);
+  } catch (e) {
+    if (!(e instanceof MissingKeyError)) throw e;
+    print({ name: 'key', ok: false, detail: `${e.names.join(' or ')} is not set`, fix: `export ${e.names[0]}=..., or add that line to ./.env` });
+    console.log('');
+    process.exitCode = 1;
+    return;
+  }
+  print({ name: 'key', ok: true, detail: key.name ? `${key.name} is set` : 'none needed, none sent' });
+
+  const capped = Math.min(model.quirks?.maxTokens ?? CHECK_MAX_TOKENS, CHECK_MAX_TOKENS);
+  const spec: ModelSpec = { ...model, price: model.price ?? { inputHit: 0, inputMiss: 0, output: 0 }, quirks: { ...model.quirks, maxTokens: capped } };
+  const result = await checkModel(model, createClient(spec, key.key, { maxRetries: 2 }), key.name);
+  result.steps.forEach(print);
+
+  let ok = result.ok;
+  try {
+    const priced = await withPrice(model);
+    const usd = result.usages.reduce((s, u) => s + callCost(u, priced), 0);
+    print({ name: 'price', ok: true, detail: `this check cost about $${usd.toFixed(5)}` });
+    console.log(`      ${t.muted(`from ${priced.priceSource}`)}`);
+  } catch {
+    ok = false;
+    print({ name: 'price', ok: false, detail: 'unknown, so run and bench will refuse this model' });
+    console.log('\n' + priceHelp(model).split('\n').map(l => `  ${l}`).join('\n'));
+  }
+  console.log(`\n  ${ok ? t.bold(t.pass(`${model.label} is ready to bench`)) : t.bold(t.fail(`${model.label} is not ready`))}\n`);
+  if (!ok) process.exitCode = 1;
 }
 
 const COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
@@ -390,6 +501,8 @@ const COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
   report: cmdReport,
   show: cmdShow,
   export: cmdExport,
+  models: cmdModels,
+  'check-model': cmdCheckModel,
   'check-tasks': cmdCheckTasks,
 };
 
@@ -405,5 +518,5 @@ async function main(): Promise<void> {
 
 // npx runs node_modules/.bin/harnesslab, a symlink to dist/cli.js: compare real paths, not the link.
 if (process.argv[1] && real(resolve(process.argv[1])) === real(fileURLToPath(import.meta.url))) {
-  main().catch(e => { console.error(`\n  ${t.bold(t.fail('error:'))} ${(e as Error).message}\n`); process.exitCode = 1; });
+  main().catch(e => { console.error(`\n  ${t.bold(t.fail('error:'))} ${keys.redact((e as Error).message)}\n`); process.exitCode = 1; });
 }

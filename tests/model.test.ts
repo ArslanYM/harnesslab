@@ -100,6 +100,60 @@ describe('createModelClient', () => {
   });
 });
 
+describe('provider quirks', () => {
+  const send = async (over: Partial<ModelSpec>, reply: unknown = okResponse, temperature?: number) => {
+    const fc = fakeClient([() => reply]);
+    const r = await createModelClient({ ...spec, ...over }, 'k', { client: fc, maxRetries: 0 }).chat({ messages: [], tools: [], temperature });
+    return { body: fc.bodies[0], r };
+  };
+
+  it('DeepSeek requests are byte for byte what 1.1 sent', async () => {
+    const { body } = await send({ quirks: { temperature: 'send' } }, okResponse, 0.3);
+    expect(JSON.stringify(body)).toBe('{"model":"m","messages":[],"thinking":{"type":"disabled"},"temperature":0.3}');
+    expect(JSON.stringify((await send({ quirks: { temperature: 'send' } })).body)).toBe('{"model":"m","messages":[],"thinking":{"type":"disabled"}}');
+  });
+  it('omits the temperature where it is rejected', async () => {
+    expect('temperature' in (await send({ quirks: { temperature: 'omit' }, temperature: 1 }, okResponse, 0.3)).body).toBe(false);
+  });
+  it('caps output under the name the provider uses', async () => {
+    expect((await send({ quirks: { maxTokens: 7 } })).body.max_tokens).toBe(7);
+    const { body } = await send({ quirks: { maxTokens: 7, maxTokensParam: 'max_completion_tokens' } });
+    expect(body.max_completion_tokens).toBe(7);
+    expect('max_tokens' in body).toBe(false);
+  });
+  it('strips reasoning from the echo only when told to', async () => {
+    const { r } = await send({ quirks: { reasoning: 'strip' } });
+    expect(r.assistantMessage).not.toHaveProperty('reasoning_content');
+    expect(r.assistantMessage).toHaveProperty('tool_calls');
+    expect(r.reasoningContent).toBe('think');
+  });
+  it('echoes fields it does not know (OpenRouter reasoning_details, Gemini thought signatures)', async () => {
+    const message = { role: 'assistant', content: null, reasoning_details: [{ type: 'reasoning.encrypted', data: 'x' }],
+      tool_calls: [{ id: 'c', type: 'function', function: { name: 'bash', arguments: '{}' }, extra_content: { google: { thought_signature: 'sig' } } }] };
+    expect((await send({}, { choices: [{ message }] })).r.assistantMessage).toEqual(message);
+  });
+  it('reads text out of Mistral\'s content chunks, and echoes the chunks', async () => {
+    const content = [{ type: 'thinking', thinking: [{ type: 'text', text: 'hm' }] }, { type: 'text', text: 'hello' }];
+    const { r } = await send({}, { choices: [{ message: { role: 'assistant', content } }] });
+    expect(r).toMatchObject({ content: 'hello', reasoningContent: 'hm', assistantMessage: { content } });
+  });
+  it('a 200 that carries an error is an outage, not an empty answer', async () => {
+    const error = { code: 429, message: 'slow down' };
+    await expect(send({}, { error })).rejects.toMatchObject({ status: 429, message: 'slow down' });
+    await expect(send({}, { choices: [{ error, finish_reason: 'error', message: { role: 'assistant', content: '' } }] })).rejects.toMatchObject({ status: 429 });
+    await expect(send({}, {})).rejects.toMatchObject({ status: 502 });
+  });
+  it('arguments sent as an object still arrive as JSON text', async () => {
+    const { r } = await send({}, { choices: [{ message: { role: 'assistant', tool_calls: [{ id: 'c', function: { name: 'bash', arguments: { command: 'ls' } } }] } }] });
+    expect(r.toolCalls[0]!.argsJson).toBe('{"command":"ls"}');
+  });
+  it('usage: cache writes, OpenRouter\'s charge, reasoning left out of completion_tokens', () => {
+    expect(normalizeUsage({ prompt_tokens: 100, completion_tokens: 10, total_tokens: 150, prompt_tokens_details: { cached_tokens: 20, cache_write_tokens: 30 }, cost: 0.5 }))
+      .toEqual({ promptTokens: 100, cachedPromptTokens: 20, cacheWriteTokens: 30, completionTokens: 50, providerCostUsd: 0.5 });
+    expect(normalizeUsage({ prompt_tokens: 1, completion_tokens: 1, cost: 0.01, is_byok: true, cost_details: { upstream_inference_cost: 0.2 } }).providerCostUsd).toBeCloseTo(0.21, 10);
+  });
+});
+
 describe('costOf', () => {
   it('prices cached, uncached and output tokens', () => {
     expect(costOf({ promptTokens: 1_000_000, cachedPromptTokens: 500_000, completionTokens: 1_000_000 },
