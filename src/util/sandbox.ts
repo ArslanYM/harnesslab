@@ -16,7 +16,7 @@
 // Elsewhere (Linux), there's no sandbox yet: callers get `available: false` and must warn.
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname } from 'node:path';
+import { dirname, sep } from 'node:path';
 import { PACKAGE_ROOT } from './paths.ts';
 
 const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
@@ -45,6 +45,20 @@ export function addSandboxDeny(dir: string): void {
 /** The node install prefix (…/bin/node → …), so `node` and its libs stay readable even under $HOME (nvm). */
 export function nodePrefix(): string {
   return dirname(dirname(real(process.execPath)));
+}
+
+const within = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
+/** System folders agent commands need (bash, coreutils, dyld, frameworks, homebrew). */
+const SYSTEM_PATHS = ['/', '/usr', '/bin', '/System', '/Library', '/private', '/opt', '/var'];
+
+/**
+ * The folder harnesslab runs from is denied to agent commands. If it contains the temp dir (where run directories
+ * live) or a system folder, that deny would break every command. Returns the path it would hide, if any.
+ * The node install is not checked: its allow rule comes after the denies, so it stays readable (nvm under $HOME).
+ */
+export function workDirClash(workDir: string, tmp: string = real(tmpdir())): string | undefined {
+  const work = real(workDir);
+  return [tmp, ...SYSTEM_PATHS.map(real)].find(p => within(p, work));
 }
 
 /** Apps a command must not launch: they talk to the desktop session outside the sandbox. */

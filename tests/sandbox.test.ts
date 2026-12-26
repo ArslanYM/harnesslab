@@ -1,11 +1,11 @@
 // The sandbox is what makes hidden tests actually hidden. These run only where sandbox-exec exists (macOS).
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, writeFileSync, existsSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCommand } from '../src/util/exec.ts';
-import { sandboxAvailable, sandboxProfile, addSandboxDeny } from '../src/util/sandbox.ts';
+import { sandboxAvailable, sandboxProfile, addSandboxDeny, workDirClash } from '../src/util/sandbox.ts';
 
 const mk = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 const REPO = realpathSync(resolve(fileURLToPath(new URL('..', import.meta.url))));
@@ -23,6 +23,30 @@ describe('sandboxProfile', () => {
   });
   it('refuses paths that could break out of the profile string', () => {
     expect(() => sandboxProfile('/tmp/a"b')).toThrow(/not allowed/);
+  });
+});
+
+describe('workDirClash', () => {
+  it('allows a home folder that contains a node install (nvm)', () => {
+    const home = mk('hl-home-');
+    try {
+      mkdirSync(join(home, '.nvm/versions/node/v22.14.0/bin'), { recursive: true });
+      writeFileSync(join(home, '.nvm/versions/node/v22.14.0/bin/node'), '');
+      expect(workDirClash(home, '/nonexistent-tmp')).toBeUndefined();
+    } finally { rmSync(home, { recursive: true, force: true }); }
+  });
+  it('allows the real home folder and a project folder', () => {
+    expect(workDirClash(homedir())).toBeUndefined();
+    expect(workDirClash(REPO)).toBeUndefined();
+  });
+  it('refuses a folder that contains the temp dir', () => {
+    expect(workDirClash('/a', '/a/b/tmp')).toBe('/a/b/tmp');
+  });
+  it('refuses system folders agent commands need', () => {
+    expect(workDirClash('/')).toBeDefined();
+    expect(workDirClash('/usr')).toBe('/usr');
+    expect(workDirClash('/System')).toBe('/System');
+    expect(workDirClash('/opt', '/nonexistent-tmp')).toBe('/opt');
   });
 });
 

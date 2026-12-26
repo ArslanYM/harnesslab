@@ -2,15 +2,14 @@
 // harnesslab CLI. Run with:  npx harnesslab <command> [options]   (from a checkout: npm run harnesslab -- <command>)
 import { parseArgs } from 'node:util';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIGS, MODELS, findConfig, findModel } from '../harnesslab.config.ts';
 import type { HarnessConfig, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
 import { BudgetError, inMatrix, latestPerCell, readResults, runBench, type BenchMeta } from './runner/bench.ts';
-import { addSandboxDeny, nodePrefix, sandboxAvailable } from './util/sandbox.ts';
+import { addSandboxDeny, sandboxAvailable, workDirClash } from './util/sandbox.ts';
 import { PACKAGE_ROOT } from './util/paths.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
 import { readTrace } from './trace/tracer.ts';
@@ -141,14 +140,9 @@ function requireSandbox(): void {
   );
 }
 
-const within = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
-/**
- * The folder harnesslab runs from is denied to agent commands. If that folder contains the temp dir (where run
- * directories live) or the node install, denying it would break every command. Running from /, /private or /usr
- * makes no sense anyway, so refuse with a clear message.
- */
+/** Refuse to start from a folder whose deny would break agent commands (/, /usr, a folder holding the temp dir). */
 function requireSafeWorkDir(): void {
-  const clash = [real(tmpdir()), nodePrefix()].find(p => within(p, WORK));
+  const clash = workDirClash(WORK);
   if (clash) throw new Error(`run harnesslab from a project folder, not ${WORK} (it contains ${clash}, which agent commands need).`);
 }
 
