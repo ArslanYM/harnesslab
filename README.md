@@ -47,7 +47,7 @@ The full report, per-task table and raw results are in [`results/v1-full/`](resu
 
 ## Quickstart
 
-Needs macOS (for the sandbox), Node 22.12+ and an API key for an OpenAI-compatible endpoint (DeepSeek by default). Nothing to clone: run it with `npx` from any project folder.
+Needs macOS (for the sandbox), Node 22.12+ and a DeepSeek API key. Nothing to clone: run it with `npx` from any project folder.
 
 ```bash
 export HARNESSLAB_API_KEY=sk-...          # or put HARNESSLAB_API_KEY=sk-... in a .env in the current folder
@@ -118,7 +118,7 @@ With 48 tasks, single-run percentages mislead, so the report uses:
 
 ## Supported models
 
-`harnesslab.config.ts` ships three DeepSeek rows: `deepseek-flash` (thinking off), `deepseek-flash-think` (thinking on) and `deepseek-v4-pro`. Any OpenAI-compatible endpoint works. Add a row with its `baseURL`, model id and prices.
+`harnesslab.config.ts` ships three DeepSeek rows: `deepseek-flash` (thinking off), `deepseek-flash-think` (thinking on) and `deepseek-v4-pro`. The npm package runs these three rows only. From a source checkout, any OpenAI-compatible endpoint works: add a row with its `baseURL`, model id and prices (one `HARNESSLAB_API_KEY` is used for every row). Models you configure without editing the source, with a key per provider (OpenAI, Qwen, Claude and others), are planned for v1.2.
 
 ## Safety and limitations
 
