@@ -5,7 +5,7 @@ import { DEFAULT_CONFIGS } from '../harnesslab.config.ts';
 
 const t = detectTheme();
 const full = DEFAULT_CONFIGS[0]!;
-console.log(banner(t));
+console.log(banner(t, 'demo'));
 console.log('\n' + header(t, 'run'));
 console.log(`\n  ${t.ash('task   ')} ${t.ink('date-off-by-one')} ${t.ash('· bug')}`);
 console.log(`  ${t.ash('model  ')} ${t.ink('deepseek-flash')}`);

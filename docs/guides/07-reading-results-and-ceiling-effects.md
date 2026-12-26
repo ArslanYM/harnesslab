@@ -1,6 +1,6 @@
 # 7. Reading results, and the ceiling effect
 
-*2-minute read · real data: `runs/pilot/REPORT.md`, `DECISIONS.md` D3*
+*2-minute read · real data: [`DECISIONS.md`](../../DECISIONS.md) D3 and D4*
 
 ## The pilot, in one table
 
@@ -25,7 +25,7 @@ A useful benchmark needs **headroom**: the best config should pass something lik
 
 ## Why we ran a pilot first
 
-The pilot cost $0.71 and caught this before we spent $4.31 on the full bench, which would have produced a big, expensive, flat table. A pilot gate is a cheap experiment whose job is to tell you whether the expensive one is worth running.
+The pilot cost $0.71 and caught this before we spent about $4 on a full bench of those easy tasks, which would have produced a big, expensive, flat table. A pilot gate is a cheap experiment whose job is to tell you whether the expensive one is worth running.
 
 ## What it *did* tell us
 

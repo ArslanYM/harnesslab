@@ -1,6 +1,6 @@
 # harnesslab site
 
-Static project site: Vite + TypeScript + three.js.
+Static project site: Vite + TypeScript, no framework, no runtime dependencies.
 
 ```sh
 npm install
@@ -9,24 +9,24 @@ npm run build     # type-check + build to dist/
 npm run preview   # serve dist/ on :4173
 ```
 
-## Results data
+Pushes to `main` that touch `site/` deploy to GitHub Pages through
+`.github/workflows/pages.yml`. Asset paths are relative (`base: './'`), so the build
+works under `/harnesslab/` or any other sub-path.
 
-The Results section reads `public/report.json` (the `ReportData` shape from `src/types.ts`).
-While `generatedAt` is `"placeholder"`, the page shows a "Sample data" badge. To publish
-real numbers, replace the file with the JSON that `npx harnesslab report` writes.
+## Data files
 
-## The black hole
+- `public/replay.json`: the run the hero replays. It is built from a real trace in
+  `runs/<bench>/traces/*.jsonl`, with usernames and absolute paths removed and long
+  outputs cut short. Its shape is `ReplayData` in `src/types.ts`.
+- `public/report.json`: the numbers behind the bench section (`ReportData`). While
+  `generatedAt` is `"placeholder"`, the page shows a "Sample numbers" badge. Running
+  `harnesslab report` overwrites this file with real results, so restore it with
+  `git checkout -- site/public/report.json` unless you mean to publish them.
 
-`src/blackhole/` holds the hero renderer: a full-screen fragment shader that integrates
-light rays around a Schwarzschild mass (`r_s = 1`), with a thin Doppler-beamed disk and a
-photon-ring glow. three.js loads after first paint.
+## Layout
 
-- Resolution drops by 20% steps whenever the average frame time exceeds 20 ms (floor 0.3×),
-  and creeps back up after three seconds of fast frames.
-- Rendering pauses when the hero is off-screen or the tab is hidden.
-- Under `prefers-reduced-motion`, or without WebGL, the hero shows
-  `public/blackhole-still.webp` (`blackhole-still-tall.webp` on narrow screens) over a CSS
-  approximation.
-
-URL flags for testing: `?static` forces the fallback, `?motion` ignores reduced motion,
-and `?capture` renders a fixed 2× frame and exposes `window.__capture()` for regenerating the stills.
+- `src/replay.ts`: the trace player (play, speed, scrub, meters, hidden-test verdict).
+  Under `prefers-reduced-motion` it shows the finished run without animation.
+- `src/bench.ts`: the four switches, model picker, forest plot, pass-against-cost view
+  and the table. Each switch combination maps to one benchmarked config; combinations
+  that were not benchmarked say so.

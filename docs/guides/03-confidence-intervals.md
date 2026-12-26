@@ -14,13 +14,13 @@ For "s successes out of n", the textbook formula `p ± 1.96·√(p(1−p)/n)` br
 
 ## Why Wilson isn't enough here: correlated trials
 
-We run each task 3 times (k=3). Those 3 runs aren't independent: an easy task passes all three, and a hard one fails all three. Wilson treats 24 tasks × 3 runs as 72 separate pieces of evidence, but it's closer to 24. So Wilson is **too narrow**: it claims more certainty than we have.
+We run each task 3 times (k=3). Those 3 runs aren't independent: an easy task passes all three, and a hard one fails all three. Wilson treats 48 tasks × 3 runs as 144 separate pieces of evidence, but it's closer to 48. So Wilson is **too narrow**: it claims more certainty than we have.
 
 ## The fix: a cluster bootstrap
 
 The idea is to pretend we ran a different random set of tasks, many times over:
 
-1. Pick 24 tasks *at random, with repeats allowed* from our 24 (some appear twice, some not at all). Keep each task's 3 runs together.
+1. Pick 48 tasks *at random, with repeats allowed* from our 48 (some appear twice, some not at all). Keep each task's 3 runs together.
 2. Compute the pass rate of that pretend benchmark.
 3. Repeat 2,000 times, sort the results, and take the 2.5th and 97.5th percentiles. That's the interval.
 

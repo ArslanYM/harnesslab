@@ -16,7 +16,7 @@ The model is stateless, so every step resends the whole conversation ([guide 1](
 
 ## The estimate before you spend
 
-`bench --dry-run` multiplies the matrix (tasks × models × configs × k) by a typical run of about 80k tokens. The default bench is 432 runs, about **$4.31**. Thinking models write roughly 3× more output, so the estimate weights them more heavily.
+`bench --dry-run` multiplies the matrix (tasks × models × configs × k) by a typical run of about 80k tokens. The default bench is 864 runs, about **$8.63**. Harder tasks take more steps than the typical run, so a real bench can cost more than the estimate; the guard below is what keeps that safe. Thinking models write roughly 3× more output, so the estimate weights them more heavily.
 
 ## The guard while running
 
@@ -30,4 +30,4 @@ If it stops early, the report still covers the finished runs, and re-running the
 
 ## Errors are not results
 
-If the API is down or the key is wrong, runs fail for reasons that have nothing to do with the model. Those runs are recorded as `error`, left out of pass rates, and retried when you resume. After 5 errors in a row the bench stops, so a dead key doesn't burn through all 432 cells.
+If the API is down or the key is wrong, runs fail for reasons that have nothing to do with the model. Those runs are recorded as `error`, left out of pass rates, and retried when you resume. After 5 errors in a row the bench stops, so a dead key doesn't burn through all 864 cells.

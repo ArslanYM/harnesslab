@@ -92,8 +92,9 @@ describe('cards and lines', () => {
     expect(s).toContain('25%');
   });
   it('banner contains the name and the tagline', () => {
-    const s = stripAnsi(banner(color));
+    const s = stripAnsi(banner(color, '1.2.3'));
     expect(s).toContain('harnesslab');
+    expect(s).toContain('1.2.3');
     expect(s).toContain('cheap model');
   });
 });

@@ -34,7 +34,7 @@
 3. Why is a denylist weaker than a container?
 
 ## 4. Honest numbers (Tasks 10–12)
-- With 24 tasks, "62%" alone means little. You need an **interval**.
+- With a few dozen tasks, "62%" alone means little. You need an **interval**.
 - **Wilson** treats every run as independent. But 3 trials of the same task are correlated (an easy task passes all 3), so Wilson is **too narrow**.
 - A **cluster bootstrap** resamples *tasks* (with all their trials) 2,000 times and reads the 2.5th and 97.5th percentiles. That gives an honest interval.
 - A **paired Δ** compares two configs *on the same tasks*, which cancels out task difficulty. A Δ whose CI crosses 0 is "no evidence", not "no effect".

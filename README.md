@@ -1,12 +1,14 @@
 # harnesslab
 
-**You picked DeepSeek, Qwen or GLM to save money. harnesslab tells you which harness settings make it actually work, with error bars and $/task, then exports them to your agent.**
+**You picked a cheap model like DeepSeek to save money. harnesslab tells you which harness settings make it actually work, with error bars and $/task, then exports them to Aider.**
+
+[Website, with a replay of a real run](https://arslanym.github.io/harnesslab/)
 
 A coding agent is two things: the **model** and the **harness** around it (the tools, edit format, feedback loops and planning aids). Cheap models are more sensitive to the harness than frontier models are. A search-replace edit format that Claude handles cleanly can make a cheap model fail half its edits, and a model that writes slightly broken tool-call JSON can lose a run that a one-line repair would have saved.
 
 harnesslab is a small coding agent written from scratch in TypeScript, plus a lab around it. It runs the same model on hidden-test tasks under different harness configs, then reports which switches help, with confidence intervals instead of single-run percentages.
 
-> **Status: v0.1.** Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. The results table below fills in after the first full bench.
+> **Status: v1.0.** Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. v1 ships the tool; it does not ship published benchmark results yet. Run the bench on your own key to get yours.
 
 ---
 
@@ -25,11 +27,11 @@ The default bench runs six configs: `full` (everything on), one config per switc
 
 ## Results
 
-*Pending the first full bench.* The table will show, for each model and config, pass@1 with a 95% CI, pass^k, the paired Δ vs `full`, and $/task. The website renders the same `report.json`.
+*No published results yet.* v1 is the tool; the first full bench on the 48-task set comes next. A bench report shows, for each model and config, pass@1 with a 95% CI, pass^k, the paired Δ vs `full`, and $/task. The website renders the same `report.json`.
 
 ## Quickstart
 
-Needs Node 22+ and an API key for an OpenAI-compatible endpoint (DeepSeek by default).
+Needs macOS (for the sandbox), Node 22.12+ and an API key for an OpenAI-compatible endpoint (DeepSeek by default).
 
 ```bash
 git clone https://github.com/ArslanYM/harnesslab.git && cd harnesslab
@@ -40,7 +42,7 @@ npm run harnesslab -- --help
 npm run harnesslab -- check-tasks                 # every fixture: hidden tests fail on repo/, pass on solution/
 npm run harnesslab -- run --task date-off-by-one  # one run with a live step log
 npm run harnesslab -- bench --dry-run             # plan and cost estimate; calls nothing
-npm run harnesslab -- bench --k 3 --max-usd 10    # the matrix; writes runs/<bench-id>/
+npm run harnesslab -- bench --k 3 --max-usd 15    # the matrix; writes runs/<bench-id>/
 npm run harnesslab -- report                      # REPORT.md, report.json, and the website data
 npm run harnesslab -- export --format aider --out .aider.conf.yml
 npm run harnesslab -- show runs/<bench-id>/traces/<run>.jsonl
@@ -50,18 +52,23 @@ npm run harnesslab -- show runs/<bench-id>/traces/<run>.jsonl
 
 ```
   ╭─────────────────────────────────────────────────────────────────────────────╮
-  │  matrix   24 tasks × 1 models × 6 configs × k=3 = 432 runs                  │
+  │  bench    bench-20261226-095358                                             │
+  │  matrix   48 tasks × 1 models × 6 configs × k=3 = 864 runs                  │
+  │  to run   864                                                               │
   │  models   deepseek-flash                                                    │
   │  configs  full · no-feedback · no-todo · no-repair · whole-edit · baseline  │
-  │  estimate ~$4.31 (peak prices) · budget $10.00 ✓                            │
+  │  estimate ~$8.63 (peak prices) · budget $15.00 ✓                            │
+  │  sandbox  ● sandbox-exec · no network · no home dir · no other runs         │
   ╰─────────────────────────────────────────────────────────────────────────────╯
 ```
+
+The estimate assumes an average run. The harder tasks take more steps, and a calibration run on them cost about 1.7× the estimate, which is why the example cap is $15. If the cap is reached, the bench stops cleanly and resumes later from where it stopped.
 
 Each bench writes `results.jsonl` one line at a time, so an interrupted bench resumes where it stopped. Resuming with different settings is refused, so a table never mixes two matrices. The budget covers the whole bench, including what earlier sessions spent. The bench refuses to start if spent plus estimate is over `--max-usd`. While running, it starts with one run to learn the real per-run cost, then stops dispatching before spent plus in-flight runs would pass the budget. It also stops after 5 API/infrastructure errors in a row.
 
 ## How grading works
 
-- **24 tasks** in 4 categories (bug fixes, small features, refactors, spec implementations), each in `tasks/<id>/`: a `repo/` the agent works in, a `hidden/` test file it never sees, and a `solution/` used only to validate the task itself.
+- **48 tasks** in 4 categories (bug fixes, small features, refactors, spec implementations), 12 each. Half are small single-file tasks; half are harder multi-file ones, each in `tasks/<id>/`: a `repo/` the agent works in, a `hidden/` test file it never sees, and a `solution/` used only to validate the task itself.
 - Each run gets a **fresh copy** of `repo/` in a temp directory. The agent sees the task prompt and the visible tests.
 - After the run, the grader copies the result into a separate directory, adds the hidden tests, and runs them. **Pass means the hidden tests pass.**
 - **Isolation:** the OS sandbox (see [Safety](#safety-and-limitations)) means the agent can't read `tasks/`, other runs, or the grading directory at all. File tools also refuse paths that escape the run directory, including escapes through symlinks.
@@ -72,7 +79,7 @@ Each bench writes `results.jsonl` one line at a time, so an interrupted bench re
 
 ## Statistics
 
-With 24 tasks, single-run percentages mislead, so the report uses:
+With 48 tasks, single-run percentages mislead, so the report uses:
 
 - **pass@1 with a cluster bootstrap over tasks** (2,000 resamples, seeded). Trials of the same task are correlated, so tasks are the unit that gets resampled. A naive Wilson interval is shown alongside for comparison; it is too narrow, and that's the point.
 - **pass^k**: the share of tasks solved in *all* k trials, as a measure of reliability.
@@ -85,7 +92,7 @@ With 24 tasks, single-run percentages mislead, so the report uses:
 
 ## Safety and limitations
 
-- **The agent runs shell commands on your machine, so every command is sandboxed by the OS.** On macOS, each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that:
+- **The agent runs shell commands on your machine, so on macOS every command is sandboxed by the OS.** Each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that:
   - blocks the network
   - blocks your home directory and the harnesslab checkout wherever it lives (`tasks/`, `.env`, `~/.ssh`)
   - blocks every other harnesslab run or grading directory
@@ -95,11 +102,11 @@ With 24 tasks, single-run percentages mislead, so the report uses:
   The command's own run directory stays open.
 - **No process outlives its command.** The whole process group is killed when a command ends. Daemons that escaped the group with `setsid` are also killed, found by a per-command marker in their environment or a working directory inside the run. A process that both scrubs its environment and leaves the run directory could survive. It would still be sandboxed, with no writes and no network. Full containment needs a container.
 - File tools refuse anything that isn't a regular file (a FIFO would otherwise block the harness), plus symlink escapes. There are also output caps and a denylist as a first line of defence.
-- **Linux has no sandbox yet.** `bench` refuses to run without one unless you set `HARNESSLAB_NO_SANDBOX=1`, and if you do, an agent *can* read the hidden tests. Container isolation is planned.
+- **Linux and Windows have no sandbox yet.** Both `run` and `bench` refuse to start without one unless you set `HARNESSLAB_NO_SANDBOX=1`. If you do, the agent's commands run as you: they can read your home folder, `.env` and the hidden tests, and reach the network. Only do that inside a container or VM. Container isolation is planned.
 - The API key is read from `.env` by the CLI process only. It is never placed in any environment, so tool subprocesses can't see it.
 - Grading requires the exact number of passing hidden tests recorded for each task, so a module that calls `process.exit(0)` doesn't pass. An agent that deliberately monkey-patches `assert` could still fool the grader. Traces make that visible, but it isn't detected automatically.
 - The tasks are small JavaScript repos. They show which harness features help a model on contained tasks; they are not SWE-bench.
-- 24 tasks give wide intervals. The report says so instead of hiding it.
+- 48 tasks still give wide intervals. The report says so instead of hiding it.
 - The API key is redacted from traces, but don't share traces from runs you haven't reviewed.
 
 ## Related work
@@ -130,8 +137,8 @@ src/
   ui/           terminal theme and renderers (truecolor / 256 / plain, NO_COLOR aware)
   trace/        JSONL tracer with secret redaction
   tasks/        loading, run dirs, grading, fixture checks
-tasks/          24 fixtures: repo/ hidden/ solution/ task.json
-site/           the website (Vite + three.js), reads site/public/report.json
+tasks/          48 fixtures: repo/ hidden/ solution/ task.json
+site/           the website (Vite + TypeScript, no framework): run replay + interactive bench
 tests/          vitest
 ```
 

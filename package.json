@@ -3,17 +3,31 @@
   "license": "MIT",
   "version": "1.0.0",
   "description": "A from-scratch coding agent that profiles which harness settings make cheap models work",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
+  "author": "Arsalan Malik",
+  "homepage": "https://arslanym.github.io/harnesslab/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArslanYM/harnesslab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ArslanYM/harnesslab/issues"
+  },
+  "engines": {
+    "node": ">=22.12"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "harnesslab": "tsx src/cli.ts"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "coding-agent",
+    "llm",
+    "benchmark",
+    "deepseek",
+    "harness",
+    "evals"
+  ],
   "type": "module",
   "dependencies": {
     "openai": "^7.82.1"
@@ -23,5 +37,6 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "private": true
 }

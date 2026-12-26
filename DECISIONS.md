@@ -29,4 +29,16 @@ Setup: deepseek-flash, `full` vs `baseline`, 8 tasks (2 per category), k=5, 80 r
 - **Ceiling effect:** 7 of 8 tasks passed 5/5 under both configs. A switch can't show an effect when everything already passes. The gate rule (spec §12.4) says stop: no Δ has a CI excluding 0.
 - **Still a real finding:** on easy tasks, the bare loop is just as good and **25% cheaper** (fewer steps, fewer tokens). The extras cost tokens, and here they bought nothing.
 - **Bugs found and fixed:** both "contaminated" runs were false alarms (a glob task legitimately writes paths like `hidden/a.log`), and the text guard blocked 67 honest commands (JS regex literals read as absolute paths). Markers are now tied to the real task layout, and with the OS sandbox on the text guard only checks grading-layout patterns. `glob-match` (2/5 in both configs) may have been hurt by those denials.
-- **Next:** make the benchmark discriminating, aiming for `full` at roughly 30–70% so effects have room to show. Options: harder tasks (multi-file, larger repos, edge cases the visible tests don't cover), a weaker model row, a tighter step budget. Decision pending with the author.
+- **Next:** make the benchmark discriminating, aiming for `full` at roughly 30–70% so effects have room to show. Options: harder tasks (multi-file, larger repos, edge cases the visible tests don't cover), a weaker model row, a tighter step budget. Decided in D4: harder tasks.
+
+## D4 · Harder tasks (2026-12-26)
+Chose **harder tasks** over a weaker model or a tighter step budget, because they keep the question about the harness rather than about the model. Added 24 multi-file tasks (6 per category: bugs spread across modules, features touching several files, spec implementations, module splits), for 48 in total. All pass `check-tasks`.
+
+Calibration on the 24 new tasks (deepseek-flash, `full`, k=2, 48 runs, $0.83):
+- **77% pass@1 [63–90].** Better than the easy set's ceiling, but still high.
+- **5 tasks passed 1 of 2** (cache-tag-invalidation-feature, inline-parser-spec, ledger-audit-query-language, router-middleware-bugs, template-expression-evaluator-spec) and **3 failed both** (dag-scheduler-spec, liquid-engine-split-monolith, template-strict-undefined-locations). The other 16 passed both, so they leave little room for a switch to show an effect with `full`.
+- **17 of 48 runs hit the 25-step limit**, so step budget is a real factor on harder work.
+- **Cost was 1.7× the dry-run estimate** ($0.017 per run against about $0.010). The guard adapted from observed costs and stayed under its cap. The README's example cap was raised to $15 for this reason.
+
+## D5 · Launch v1 before the first full bench (2026-12-26)
+The author chose to ship v1 as a tool first. The README and website say plainly that no benchmark results are published yet; the website's bench section shows clearly labelled sample numbers, and its hero replays a real, passing run. The next step is a `full` vs `baseline` gate on the discriminating tasks, then the full bench.

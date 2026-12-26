@@ -1,4 +1,4 @@
-// Statistics for small benchmarks. The whole point: honest uncertainty with only ~24 tasks.
+// Statistics for small benchmarks. The whole point: honest uncertainty with only a few dozen tasks.
 import type { Interval } from '../types.ts';
 
 /**

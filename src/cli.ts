@@ -22,6 +22,7 @@ addSandboxDeny(ROOT); // the checkout (tasks/, .env) is off-limits to agent comm
 addSandboxDeny(TASKS);
 const RUNS = join(ROOT, 'runs');
 const SITE_REPORT = join(ROOT, 'site', 'public', 'report.json');
+const VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const t = detectTheme();
 const rel = (p: string) => relative(process.cwd(), p) || '.';
 
@@ -31,7 +32,7 @@ function help(): string {
   const f = (s: string) => t.ash(s);
   const indent = ' '.repeat(13);
   return [
-    banner(t), '',
+    banner(t, VERSION), '',
     `  ${t.bold(t.ink('usage'))}  ${f('npm run harnesslab --')} ${t.ink('<command>')} ${f('[options]')}`, '',
     `  ${c('run')}${d('one task, one model, one harness config, with a live step log')}`,
     `  ${indent}${f('--task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]')}`,
@@ -102,6 +103,19 @@ function stepPrinter(): (e: Record<string, unknown>) => void {
   };
 }
 
+/**
+ * Without an OS sandbox the agent's shell commands run as you: they can read your home folder,
+ * .env and the hidden tests, and reach the network. Refuse unless the user opts in explicitly.
+ */
+function requireSandbox(): void {
+  if (sandboxAvailable() || process.env.HARNESSLAB_NO_SANDBOX === '1') return;
+  throw new Error(
+    'no OS sandbox on this platform (harnesslab uses macOS sandbox-exec). Without it, the agent\'s shell commands run as you, ' +
+    'with access to your home folder, .env, the network and the hidden tests. Set HARNESSLAB_NO_SANDBOX=1 to run anyway ' +
+    '(ideally inside a container or VM); results are then not trustworthy.',
+  );
+}
+
 // ── run ─────────────────────────────────────────────────────────────────────
 async function cmdRun(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: {
@@ -126,6 +140,7 @@ async function cmdRun(argv: string[]): Promise<void> {
     ...(values['max-steps'] && { maxSteps: posInt(values['max-steps'], 'max-steps') }),
   };
   const model = findModel(values.model!);
+  requireSandbox();
   printRunHeader('run', task.id, task.category, model.label, config);
 
   const tracesDir = join(RUNS, 'adhoc', 'traces');
@@ -175,9 +190,7 @@ async function cmdBench(argv: string[]): Promise<void> {
   const benchId = values['bench-id'] ?? `bench-${stamp()}`;
   if (!SAFE_ID.test(benchId)) throw new Error('--bench-id may use letters, digits, ".", "_" and "-" only');
   const dryRun = values['dry-run']!;
-  if (!dryRun && !sandboxAvailable() && process.env.HARNESSLAB_NO_SANDBOX !== '1') {
-    throw new Error('no OS sandbox on this platform (macOS sandbox-exec), so the agent could read hidden tests. Set HARNESSLAB_NO_SANDBOX=1 to run anyway; results are then not trustworthy.');
-  }
+  if (!dryRun) requireSandbox();
 
   console.log('\n' + header(t, dryRun ? 'bench · dry run' : 'bench') + '\n');
   const live = process.stdout.isTTY;

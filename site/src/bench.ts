@@ -351,5 +351,5 @@ export function initBench(data: ReportData, live: HTMLElement | null) {
 
 export function renderBenchError(err: unknown) {
   const chart = document.querySelector<HTMLElement>('[data-chart]');
-  if (chart) chart.innerHTML = `<p class="chart__err">Results could not load (${esc(String(err))}). Run <code>harnesslab report</code> to write <code>report.json</code>.</p>`;
+  if (chart) chart.innerHTML = `<p class="chart__err">Results could not load (${esc(String(err))}). Run <code>npm run harnesslab -- report</code> to write <code>report.json</code>.</p>`;
 }

@@ -4,7 +4,7 @@ import { PALETTE, type Theme, padEndVisible, visibleWidth } from './theme.ts';
 
 // ── banner ──────────────────────────────────────────────────────────────────
 /** A small black hole: photon ring + an accretion disk, Doppler-blue on the approaching side, amber on the receding side. */
-export function banner(t: Theme, version = '0.1'): string {
+export function banner(t: Theme, version: string): string {
   const star = (s: string) => t.ash(s);
   const ringTop = t.gradient('▄▄██████▄▄', PALETTE.disk, PALETTE.ink);
   const ringBot = t.gradient('▀▀██████▀▀', PALETTE.ink, PALETTE.disk);
