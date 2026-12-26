@@ -8,5 +8,6 @@ Short reads, 2–3 minutes each. Each one explains a single concept behind harne
 4. [The harness switches](04-harness-switches.md): the four knobs, the six configs, and what an ablation is
 5. [Keeping the benchmark honest](05-hidden-tests-and-sandboxing.md): hidden tests, why text filters fail, the OS sandbox
 6. [What a run costs](06-cost-and-the-budget-guard.md): tokens, caching, estimates and the budget guard
+7. [Reading results, and the ceiling effect](07-reading-results-and-ceiling-effects.md): the pilot table, and why "everything passes" is bad news
 
-More guides get added as the product grows (next up: reading the first real results).
+More guides get added as the product grows.
