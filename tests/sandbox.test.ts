@@ -49,6 +49,10 @@ describe.skipIf(!sandboxAvailable())('runCommand inside the sandbox', () => {
     expect(r.code).not.toBe(0);
     expect(r.output).toContain('Operation not permitted');
   });
+  it('cannot reach the network (curl fails at the kernel, not by a word filter)', async () => {
+    const r = await runCommand('curl -sS -m 5 https://example.com', mk('harnesslab-run-'), 15_000);
+    expect(r.code).not.toBe(0);
+  });
   it('cannot inspect other processes (ps -E would leak environment variables)', async () => {
     const r = await runCommand('ps -E -ax', mk('harnesslab-run-'), 10_000);
     expect(r.code).not.toBe(0);

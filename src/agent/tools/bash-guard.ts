@@ -1,26 +1,34 @@
-// Best-effort guard for shell commands. NOT a sandbox (see README): it blocks the obvious ways to
-// cause damage, reach the network, or peek at grading files.
+// Text guard for shell commands. With the OS sandbox on (src/util/sandbox.ts) the kernel enforces network,
+// write and read limits, so only the grading-layout patterns run here (a clear early message for the model).
+// Without a sandbox, the full best-effort denylist applies. The pilot showed why: the path/network word checks
+// blocked 67 honest commands (e.g. JS regex literals like /Unknown/ read as absolute paths).
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Decision, ToolContext } from '../../types.ts';
+import { sandboxAvailable } from '../../util/sandbox.ts';
 
+const GRADING: Array<[RegExp, string]> = [
+  [/(^|[^a-zA-Z0-9_.])\.\.\/(hidden|solution)\/|\btasks\/[^/\s]+\/(hidden|solution)\//, 'grading files are off limits'],
+  [/__hidden__/, 'grading files are off limits'],
+];
 const DENY: Array<[RegExp, string]> = [
   [/\bsudo\b/, 'sudo is not allowed'],
   [/\b(curl|wget|ssh|scp|nc|telnet)\b/, 'network commands are not allowed'],
   [/\bgit\s+push\b/, 'git push is not allowed'],
   [/\brm\s+-[a-zA-Z]*r[a-zA-Z]*\s+(\/|~)(\s|$)/, 'recursive delete of / or ~ is not allowed'],
-  [/(^|[^a-zA-Z0-9_])(hidden|solution)\//, 'grading files are off limits'],
-  [/__hidden__/, 'grading files are off limits'],
 ];
 const ALLOWED_ABS = ['/dev/null', '/dev/stdout', '/dev/stderr'];
 const ALLOWED_PREFIXES = ['/tmp/', '/private/tmp/'];
 
 function realOrSame(p: string): string { try { return realpathSync(p); } catch { return p; } }
 
-export function checkCommand(cmd: string, ctx: ToolContext): Decision {
-  for (const [re, reason] of DENY) if (re.test(cmd)) return { kind: 'deny', reason };
+export function checkCommand(cmd: string, ctx: ToolContext, opts: { sandboxed?: boolean } = {}): Decision {
+  for (const [re, reason] of GRADING) if (re.test(cmd)) return { kind: 'deny', reason };
   if (ctx.tasksRoot && cmd.includes(ctx.tasksRoot)) return { kind: 'deny', reason: 'grading files are off limits' };
+  if (opts.sandboxed ?? sandboxAvailable()) return { kind: 'allow' };
+
+  for (const [re, reason] of DENY) if (re.test(cmd)) return { kind: 'deny', reason };
 
   // Absolute paths must stay inside the run dir (macOS: /var is a symlink to /private/var, accept both).
   const roots = [ctx.runDir, realOrSame(ctx.runDir)];

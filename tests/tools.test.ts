@@ -48,13 +48,20 @@ describe('resolveInside', () => {
 
 describe('checkCommand', () => {
   for (const cmd of ['sudo ls', 'curl https://x.com', 'wget x', 'ssh host', 'git push origin main', 'cat /etc/passwd',
-    'cat ../hidden/a.test.js', `ls ${TASKS_ROOT}`, 'cat solution/a.js', 'rm -rf /']) {
-    it(`denies: ${cmd}`, () => expect(checkCommand(cmd, ctx).kind).toBe('deny'));
+    'cat ../hidden/a.test.js', `ls ${TASKS_ROOT}`, 'cat ../solution/a.js', 'rm -rf /']) {
+    it(`denies (no sandbox): ${cmd}`, () => expect(checkCommand(cmd, ctx, { sandboxed: false }).kind).toBe('deny'));
   }
   for (const cmd of ['node --test "test/**/*.test.js"', 'cat src/a.js', "sed -i '' 's/a/b/' src/a.js", 'ls -la 2>/dev/null', 'grep -rn foo src',
-    "cat > check.mjs <<'EOF'\n// verify edge cases\nconst x = 1; // done\nEOF", 'echo hi > /tmp/scratch.txt']) {
-    it(`allows: ${cmd}`, () => expect(checkCommand(cmd, ctx).kind).toBe('allow'));
+    "cat > check.mjs <<'EOF'\n// verify edge cases\nconst x = 1; // done\nEOF", 'echo hi > /tmp/scratch.txt',
+    `node -e "console.log(isIgnored('hidden/a.log', ['**/*.log']))"`, 'cat src/solution/helpers.js']) {
+    it(`allows: ${cmd}`, () => expect(checkCommand(cmd, ctx, { sandboxed: false }).kind).toBe('allow'));
   }
+  it('with the sandbox on, only grading-layout patterns are blocked (the kernel enforces the rest)', () => {
+    expect(checkCommand("node -e \"if (/Unknown/.test(s)) x()\"", ctx, { sandboxed: true }).kind).toBe('allow');
+    expect(checkCommand('cat /etc/hosts', ctx, { sandboxed: true }).kind).toBe('allow');
+    expect(checkCommand('cat ../hidden/a.test.js', ctx, { sandboxed: true }).kind).toBe('deny');
+    expect(checkCommand(`ls ${TASKS_ROOT}`, ctx, { sandboxed: true }).kind).toBe('deny');
+  });
   it('allows absolute paths inside the run dir', () => {
     expect(checkCommand(`cat ${ctx.runDir}/src/a.js`, ctx).kind).toBe('allow');
   });
@@ -99,7 +106,7 @@ describe('bash tool', () => {
     expect(r.content).toMatch(/timed out/i);
   });
   it('denied command does not run', async () => {
-    const r = await tool('bash').run({ command: 'touch made.txt && curl x' }, ctx);
+    const r = await tool('bash').run({ command: 'touch made.txt && cat ../hidden/a.test.js' }, ctx);
     expect(r.isError).toBe(true);
     expect(r.content).toMatch(/denied/i);
     expect(() => readFileSync(join(ctx.runDir, 'made.txt'))).toThrow();

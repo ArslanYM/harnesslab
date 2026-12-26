@@ -65,7 +65,7 @@ export async function runOne(o: RunOneOptions): Promise<RunRecord> {
   try {
     const graded = await grade(o.task, runDir);
     gradeOutput = graded.output;
-    contaminated = isContaminated(readTrace(traceFile), contaminationMarkers(o.tasksRoot));
+    contaminated = isContaminated(readTrace(traceFile), contaminationMarkers(o.tasksRoot, o.task.id));
     passed = graded.passed && !contaminated;
   } catch (e) {
     gradeOutput = `grading crashed: ${(e as Error).message}`;
