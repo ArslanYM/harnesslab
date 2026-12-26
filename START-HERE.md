@@ -1,82 +1,33 @@
-# Start here (author's coding session)
+# Start here
 
-Everything except three pieces is built and tested. Those three are yours. Each has a skeleton with numbered `// STEP n:` comments and failing tests that tell you when you're done. Do them in this order, because each one unlocks the next.
+harnesslab works end to end: the agent loop, sandboxed tools, hidden-test grading, the bench runner, statistics, report, export and website. The first real runs pass (`date-off-by-one` and `money-rounding` on deepseek-flash, each about half a cent).
 
-Open Claude Code in this folder. `CLAUDE.md` puts it in teaching mode: it explains, gives hints (concept → shape → line), and won't write these files for you unless you ask for the line.
+## Learn the concepts (2–3 minutes each)
 
-## 0. Warm up (5 min)
+Read [`docs/guides/`](docs/guides/README.md) in order. Start with [the agent loop](docs/guides/01-the-agent-loop.md).
+
+## Try it
 
 ```bash
 npm install
-npm test            # 43 tests fail on purpose; they're all in your three files
-npm run harnesslab -- --help
-npm run harnesslab -- check-tasks
+cp .env.example .env                              # put your key in HARNESSLAB_API_KEY
+npm test                                          # all green
+npm run harnesslab -- check-tasks                 # 24/24 fixtures valid
+npm run harnesslab -- run --task date-off-by-one  # one live run, about half a cent
+npm run harnesslab -- bench --dry-run             # the full plan and cost; spends nothing
 ```
 
-## 1. `wilson()` in `src/report/stats.ts` (≈15 min)
+## Roadmap
 
-The warm-up: one formula, written out in the comments. It gives a confidence interval for a pass rate.
+1. **Pilot gate (about $1).** Run `full` vs `baseline` on 8 tasks with k=5. If no switch's Δ has a CI that excludes 0, rethink the tasks before spending more. The result goes in `DECISIONS.md`.
+2. **Full bench (about $4.31).** 24 tasks × 6 configs × k=3 on deepseek-flash.
+3. **Results.** Fill in the README Results section and write the "reading the results" guide. Only claim "+N points from flags" if the CIs support it.
+4. **Website.** Deploy once it shows real numbers.
+5. **Later:** more models (a thinking row, other cheap providers), more tasks (target 40), a Linux sandbox (container).
 
-```bash
-npx vitest run tests/stats.test.ts
-```
+## Known limits
 
-Done when stats is 14/14. Bonus: `tests/report.test.ts` goes green too (11 tests), because the report uses your function.
-
-## 2. `applyEdit()` in `src/agent/tools/edit-match.ts` (≈30 min)
-
-The search-replace edit: find `oldStr` exactly once in a file and replace it. You get four steps: empty check, count matches, handle 0 or 2+ matches with a helpful error, then slice.
-
-```bash
-npx vitest run tests/edit-match.test.ts tests/tools.test.ts
-```
-
-Done when edit-match.test.ts and tools.test.ts are all green. Think about this: why is "found twice" an error instead of "replace the first one"?
-
-## 3. `runAgent()` in `src/agent/loop.ts` (≈1–2 h, the main event)
-
-The agent loop: ask the model, run its tool calls, feed the results back, stop on `finish`, no tool call, or max steps. You get seven steps, and the test names say which step each one checks.
-
-```bash
-npx vitest run tests/loop.test.ts      # run after every STEP
-npx vitest run tests/run-one.test.ts   # end-to-end with a fake model
-```
-
-Done when `npm test` is all green.
-
-## 4. First real run (≈2¢)
-
-**Predict first:** pass or fail? How many steps?
-
-```bash
-npm run harnesslab -- run --task date-off-by-one
-npm run harnesslab -- show runs/adhoc/traces/<the file it prints>
-```
-
-## 5. Pilot gate (plan Task 8b, about $1)
-
-Before the full bench, check that the switches move anything at all:
-
-```bash
-npm run harnesslab -- bench --configs full,baseline --k 5 --tasks <8 task ids> --dry-run
-npm run harnesslab -- bench --configs full,baseline --k 5 --tasks <8 task ids> --bench-id pilot
-```
-
-If the Δ for `baseline` has a CI that excludes 0, go on. If not, stop and rethink the tasks or the story. Record the result in `DECISIONS.md` either way.
-
-## 6. The full bench (about $4)
-
-```bash
-npm run harnesslab -- bench --dry-run
-npm run harnesslab -- bench --k 3
-npm run harnesslab -- export --format aider --out .aider.conf.yml
-```
-
-`bench` writes `site/public/report.json`, so the website shows real data. Then fill in the README's **Results** section. Only write the "+N points from flags" headline if the CIs support it.
-
-## Known limits (after the second review's fixes)
-
-All six findings from the second adversarial review (2026-12-26) are fixed and covered by tests in `tests/sandbox.test.ts`, `tests/tools.test.ts`, `tests/bench.test.ts` and `tests/report.test.ts`. What's left is known and documented in the README's Safety section:
+All findings from both adversarial reviews are fixed and covered by tests. What's left is documented in the README's Safety section:
 
 - A process that both scrubs its environment and leaves its run directory can outlive its command. It is still sandboxed, with no writes and no network. Real containment needs a container or a dedicated user.
 - An agent that deliberately monkey-patches `assert` could fool the grader. Traces show it, but nothing detects it automatically.

@@ -6,7 +6,7 @@ A coding agent is two things: the **model** and the **harness** around it (the t
 
 harnesslab is a small coding agent written from scratch in TypeScript, plus a lab around it. It runs the same model on hidden-test tasks under different harness configs, then reports which switches help, with confidence intervals instead of single-run percentages.
 
-> **Status: v0.1, in progress.** The tooling, tasks, runner, statistics, report, CLI and website are done and tested. The core agent loop is being written by hand (see [How this was built](#how-this-was-built)), and the results table below fills in after the first full bench.
+> **Status: v0.1.** Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. The results table below fills in after the first full bench.
 
 ---
 
@@ -115,13 +115,9 @@ harnesslab doesn't claim the idea is new. The research below measures harness ef
 
 ## How this was built
 
-harnesslab was built with [Claude Code](https://claude.com/claude-code) in a deliberate teaching mode. Claude wrote the tooling, tests, fixtures, runner, statistics, terminal UI and website. **Three core pieces are written by hand**, against failing tests and step-by-step skeletons:
+harnesslab was designed by its author and built with [Claude Code](https://claude.com/claude-code), test-first, with two rounds of adversarial review: fresh reviewers tried to break the sandbox, the grader and the budget guard, and every confirmed finding was fixed with a test. The concepts behind each piece are written up as short guides in [`docs/guides/`](docs/guides/README.md).
 
-- `src/agent/loop.ts`: the agent loop (call the model, run tools, feed results back, stop)
-- `src/agent/tools/edit-match.ts`: the search-replace edit matcher
-- `wilson()` in `src/report/stats.ts`: the Wilson score interval
-
-The design spec, the plan, the decision log and the learning notes are in the repo: `docs/superpowers/`, [`DECISIONS.md`](DECISIONS.md) and [`LEARNING.md`](LEARNING.md).
+The design spec, the plan and the decision log are in the repo: `docs/superpowers/` and [`DECISIONS.md`](DECISIONS.md).
 
 ## Layout
 
