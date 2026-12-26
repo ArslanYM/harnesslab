@@ -11,13 +11,9 @@ A from-scratch TypeScript coding agent that profiles which harness settings make
 - **Never print, log, trace or commit the API key.** It lives only in `.env` (gitignored) as `HARNESSLAB_API_KEY`. Tool subprocesses get an allowlisted env without it.
 - Grading uses hidden tests the agent never sees. Anything that lets the agent read `tasks/*/hidden` or `tasks/*/solution` invalidates the benchmark.
 
-## Teaching mode (the author is coming back to coding after about a year)
-- **AUTHOR files.** The author writes these; Claude writes the failing tests and a skeleton, then reviews:
-  - `src/agent/tools/edit-match.ts`
-  - `src/agent/loop.ts`
-  - `wilson()` in `src/report/stats.ts`
-- Skeletons use numbered `// STEP n:` comments and give the exact types and API names. Hints escalate concept → shape → line, and Claude gives the line only when asked.
-- Before each component: explain the concept and 2–3 options, pick one, and record it in `DECISIONS.md`.
-- Ask the author to **predict** before any interesting run.
-- After each milestone: add 3–5 interview-style questions to `LEARNING.md`.
-- Show diffs in small pieces and explain the non-obvious lines.
+## Working mode (changed 2026-12-26)
+- Claude builds everything. The author no longer writes code; the old AUTHOR-file teaching mode is retired.
+- **Learning happens through short guides** in `docs/guides/`: one concept per file, readable in 2–3 minutes (about 300–450 words), plain language, with one concrete example from this repo. Add or update a guide whenever a new concept lands, and list it in `docs/guides/README.md`.
+- When something matters for the author to understand (a trade-off, a surprising result, a decision with consequences), say it in one or two sentences in chat and point to the guide.
+- Record real decisions in `DECISIONS.md`.
+- Commits: plain messages, no Claude attribution lines.
