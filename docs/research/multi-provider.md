@@ -110,7 +110,6 @@ Effort is an estimate, about 7–10 developer days in total.
 - `src/runner/run-one.ts`: slugify `runIdFor` labels (`provider__model-id`).
 - `src/runner/bench.ts`: write `runs/<bench>/manifest.json`. It records, per model: provider, id, the `model` value the server returned, baseURL host, quirks, extraBody, the provider pin, the price and its source, the reasoning mode, and the harnesslab version. Refuse to resume a bench if a model's spec hash changed.
 - `src/cli.ts`: make `export` read the model spec from the manifest instead of `findModel`.
-- Check the deployed site copy (see section 2).
 - *At the end:* nothing new for users, but results now record exactly what was run.
 
 **P1: registry, presets, keys, OpenAI-compatible quirks (~2.5–3 days)**
@@ -195,7 +194,7 @@ Together that is about $26–$30 (estimate) for four full benches. First run a *
 
 ## 8. Open questions for the author
 
-1. **Does the deployed site still say "one config line"?** The checkout and README are already accurate.
+1. ~~**Does the deployed site still say "one config line"?**~~ Resolved: fixed in `ea2849d` and live with v1.1.
 2. **Reasoning policy for OpenAI.** Is "gpt-6-luna with reasoning off" a fair row, or do you want P4 (Responses API) in v1.2 so cheap OpenAI models can be benched with reasoning on?
 3. **Claude through the compat layer: allow it with a warning, or block it** until the native adapter ships?
 4. **OpenRouter without a pin: refuse, or warn and record?**
