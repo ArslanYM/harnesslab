@@ -61,7 +61,7 @@ export function initTerminals(opts: { reduced: boolean }) {
   });
 }
 
-const COMMAND = 'npx harnesslab run --task date-off-by-one';
+const COMMAND = 'npx @arslanym/harnesslab run --task date-off-by-one';
 
 /** How long to wait before showing a line, from what the line is. */
 function delayFor(text: string, prev: string): number {

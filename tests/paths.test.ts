@@ -16,13 +16,13 @@ describe('findPackageRoot', () => {
   it('finds an installed package from its dist/ dir, skipping the user project package.json above it', () => {
     const user = realpathSync(mkdtempSync(join(tmpdir(), 'hl-paths-')));
     writeFileSync(join(user, 'package.json'), JSON.stringify({ name: 'my-project' }));
-    const pkg = join(user, 'node_modules', 'harnesslab');
+    const pkg = join(user, 'node_modules', '@arslanym', 'harnesslab');
     mkdirSync(join(pkg, 'dist'), { recursive: true });
-    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'harnesslab' }));
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@arslanym/harnesslab' }));
     expect(findPackageRoot(join(pkg, 'dist'))).toBe(pkg);
   });
   it('throws when there is no harnesslab package above', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hl-paths-')));
-    expect(() => findPackageRoot(dir)).toThrow(/no package.json named "harnesslab"/);
+    expect(() => findPackageRoot(dir)).toThrow(/no package.json named "@arslanym\/harnesslab"/);
   });
 });

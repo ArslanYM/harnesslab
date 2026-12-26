@@ -54,3 +54,6 @@ v1.1 ships as `npx harnesslab`: one esbuild bundle (`dist/cli.js`, `openai` exte
 - 35 of 144 `full` runs hit the 25-step limit. Discriminating tasks are concentrated in the hard set: dag-scheduler-spec, glob-match, inline-parser-spec, ledger-account-holds, ledger-audit-query-language, liquid-engine-split-monolith and the template-* specs.
 - Results are copied to `results/v1-full/` (report, report.json, results.jsonl; traces stay local at 83 MB). The website's `report.json` now holds these numbers and the sample badge is gone. Next: the thinking and V4 Pro rows.
 
+## D8 · npm name: `@arslanym/harnesslab` (2026-12-26)
+npm refused to publish `harnesslab` because it is "too similar" to an existing, unrelated package, `harness-lab`; npm ignores punctuation when it compares names. The author chose the scoped name `@arslanym/harnesslab`, which npm itself suggested and which is guaranteed to be accepted. The project, repo, website and the installed command all stay `harnesslab`. Users run `npx @arslanym/harnesslab …`, or `npm install -g @arslanym/harnesslab` and then `harnesslab …`. `findPackageRoot` accepts both names, so older checkouts still work.
+

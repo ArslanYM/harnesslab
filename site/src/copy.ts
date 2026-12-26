@@ -47,7 +47,7 @@ function fallbackCopy(text: string): boolean {
 
 /**
  * Put each word of a command box's <code> in a nowrap span, so on narrow screens a command
- * wraps only at spaces ("npx harnesslab bench" / "--dry-run") or after the "=" of KEY=value,
+ * wraps only at spaces ("npx @arslanym/harnesslab bench" / "--dry-run") or after the "=" of KEY=value,
  * never inside a flag.
  * The spaces stay as text between the spans, so textContent (and the copied command) is unchanged.
  */

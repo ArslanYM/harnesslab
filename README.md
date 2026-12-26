@@ -8,7 +8,7 @@ A coding agent is two things: the **model** and the **harness** around it (the t
 
 harnesslab is a small coding agent written from scratch in TypeScript, plus a lab around it. It runs the same model on hidden-test tasks under different harness configs, then reports which switches help, with confidence intervals instead of single-run percentages.
 
-> **Status: v1.1.** Install-free with `npx harnesslab`. Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. v1 ships the tool; it does not ship published benchmark results yet. Run the bench on your own key to get yours.
+> **Status: v1.1.** Install-free with `npx @arslanym/harnesslab`. Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. v1 ships the tool; it does not ship published benchmark results yet. Run the bench on your own key to get yours.
 
 ---
 
@@ -50,17 +50,19 @@ The full report, per-task table and raw results are in [`results/v1-full/`](resu
 Needs macOS (for the sandbox), Node 22.12+ and a DeepSeek API key. Nothing to clone: run it with `npx` from any project folder.
 
 ```bash
-export HARNESSLAB_API_KEY=sk-...          # or put HARNESSLAB_API_KEY=sk-... in a .env in the current folder
+export HARNESSLAB_API_KEY=sk-...   # or put HARNESSLAB_API_KEY=sk-... in a .env in the current folder
 
-npx harnesslab --help
-npx harnesslab run --task date-off-by-one  # one run with a live step log, about half a cent
-npx harnesslab bench --dry-run             # plan and cost estimate; calls nothing
-npx harnesslab bench --k 3 --max-usd 15    # the matrix; writes ./runs/<bench-id>/
-npx harnesslab report                      # REPORT.md and report.json for the newest bench
-npx harnesslab export --format aider --out .aider.conf.yml
-npx harnesslab show runs/<bench-id>/traces/<run>.jsonl
-npx harnesslab check-tasks                 # every fixture: hidden tests fail on repo/, pass on solution/
+npx @arslanym/harnesslab --help
+npx @arslanym/harnesslab run --task date-off-by-one   # one run with a live step log, about half a cent
+npx @arslanym/harnesslab bench --dry-run              # plan and cost estimate; calls nothing
+npx @arslanym/harnesslab bench --k 3 --max-usd 15     # the matrix; writes ./runs/<bench-id>/
+npx @arslanym/harnesslab report                       # REPORT.md and report.json for the newest bench
+npx @arslanym/harnesslab export --format aider --out .aider.conf.yml
+npx @arslanym/harnesslab show runs/<bench-id>/traces/<run>.jsonl
+npx @arslanym/harnesslab check-tasks                  # every fixture: hidden tests fail on repo/, pass on solution/
 ```
+
+Or install it once and use the short command: `npm install -g @arslanym/harnesslab`, then `harnesslab run --task date-off-by-one`. The package is scoped because npm treats the bare name `harnesslab` as too close to an unrelated package.
 
 The task fixtures ship inside the package. Everything harnesslab writes (`runs/`: results, traces, reports) goes into the folder you run it from, and that folder is where it looks for `.env`. The key in `./.env` wins over an exported `HARNESSLAB_API_KEY`. If neither is set, `run` and `bench` stop before calling anything.
 
@@ -176,13 +178,13 @@ tests/          vitest
 ```bash
 npm test            # vitest
 npm run typecheck   # tsc --noEmit
-npm run build       # bundle src/cli.ts into dist/cli.js (what `npx harnesslab` runs)
+npm run build       # bundle src/cli.ts into dist/cli.js (what `npx @arslanym/harnesslab` runs)
 cd site && npm install && npm run dev   # the website
 ```
 
 ### Publishing
 
-The npm package is the esbuild bundle (`dist/cli.js`, with `openai` as its only runtime dependency) plus `tasks/`, `README.md` and `LICENSE`. `npm publish` runs `prepublishOnly` first, which typechecks, runs the tests and rebuilds `dist/`, so a red build can't be published. Check the contents with `npm pack --dry-run` before publishing.
+The npm package is the esbuild bundle (`dist/cli.js`, with `openai` as its only runtime dependency) plus `tasks/`, `README.md` and `LICENSE`. The package name is `@arslanym/harnesslab` (`publishConfig.access` is `public`); the command it installs is `harnesslab`. `npm publish` runs `prepublishOnly` first, which typechecks, runs the tests and rebuilds `dist/`, so a red build can't be published. Check the contents with `npm pack --dry-run` before publishing.
 
 ## License
 

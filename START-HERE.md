@@ -1,6 +1,6 @@
 # Start here
 
-harnesslab v1.1 works end to end and installs from npm (`npx harnesslab`): the agent loop, sandboxed tools, hidden-test grading, the bench runner, statistics, report, export and website. Real runs pass (for example `date-off-by-one` on deepseek-flash, 9 steps, about half a cent), and the website replays one of them.
+harnesslab v1.1 works end to end and installs from npm (`npx @arslanym/harnesslab`): the agent loop, sandboxed tools, hidden-test grading, the bench runner, statistics, report, export and website. Real runs pass (for example `date-off-by-one` on deepseek-flash, 9 steps, about half a cent), and the website replays one of them.
 
 ## Learn the concepts (2–3 minutes each)
 
@@ -12,9 +12,9 @@ From any folder, no clone needed (the package ships the 48 task fixtures; `runs/
 
 ```bash
 export HARNESSLAB_API_KEY=sk-...                  # or a .env with HARNESSLAB_API_KEY=... in this folder
-npx harnesslab check-tasks                        # 48/48 fixtures valid
-npx harnesslab run --task date-off-by-one         # one live run, about half a cent
-npx harnesslab bench --dry-run                    # the full plan and cost; spends nothing
+npx @arslanym/harnesslab check-tasks                        # 48/48 fixtures valid
+npx @arslanym/harnesslab run --task date-off-by-one         # one live run, about half a cent
+npx @arslanym/harnesslab bench --dry-run                    # the full plan and cost; spends nothing
 ```
 
 From a checkout, for working on harnesslab itself:
@@ -32,7 +32,7 @@ npm run build && npm pack --dry-run               # the bundle and exactly what 
 1. ~~**Pilot gate.**~~ Done: failed on the easy tasks (ceiling effect), see `DECISIONS.md` D3.
 2. ~~**Harder tasks.**~~ Done: 48 tasks, calibrated, see D4.
 3. ~~**Launch v1.**~~ The tool, website and docs, without published results (D5).
-4. ~~**npm package (v1.1).**~~ `npx harnesslab` (D6).
+4. ~~**npm package (v1.1).**~~ `npx @arslanym/harnesslab` (D6).
 5. ~~**Second gate.**~~ Skipped: the full bench answered it directly.
 6. ~~**Full bench.**~~ Done: 864 runs, $10.43. Test feedback is worth 9 points, and the plan tool is worth nothing (D7, `results/v1-full/`).
 7. **Next:** the deepseek-flash-think and deepseek-v4-pro rows (about $10–30 each).

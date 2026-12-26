@@ -15,7 +15,7 @@
 //   npx tsx scripts/capture-terminal.ts --trace ../harnesslab/runs/adhoc/traces/<run>.jsonl \
 //     --bench-id pilot --runs-dir ../harnesslab/runs
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +41,10 @@ function cli(args: string[]): string {
   const [cmd] = args;
   const safe = cmd === '--help' || cmd === 'show' || cmd === 'export' || (cmd === 'bench' && args.includes('--dry-run')) || (cmd === 'report' && args.includes('--no-write'));
   if (!safe) throw new Error(`refusing to run "${args.join(' ')}": only commands that never call the model API are allowed`);
-  return execFileSync(join(ROOT, 'node_modules', '.bin', 'tsx'), [join(ROOT, 'src', 'cli.ts'), ...args], { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  // The built bundle, so the screens show the command users type (npx …), not the from-source form.
+  const bundle = join(ROOT, 'dist', 'cli.js');
+  if (!existsSync(bundle)) throw new Error('dist/cli.js is missing: run "npm run build" first');
+  return execFileSync(process.execPath, [bundle, ...args], { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 }
 
 function save(name: string, text: string): void {

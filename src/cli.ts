@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// harnesslab CLI. Run with:  npx harnesslab <command> [options]   (from a checkout: npm run harnesslab -- <command>)
+// harnesslab CLI. Run with:  npx @arslanym/harnesslab <command> [options]   (from a checkout: npm run harnesslab -- <command>)
 import { parseArgs } from 'node:util';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -36,7 +36,7 @@ const SITE_DIR = join(ROOT, 'site');
 const SITE_REPORT = existsSync(SITE_DIR) ? join(SITE_DIR, 'public', 'report.json') : undefined;
 const VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 // How to call this CLI again, for hints: the bundle is what npx runs; the .ts source runs from a checkout.
-const INVOKE = fileURLToPath(import.meta.url).endsWith('.ts') ? 'npm run harnesslab --' : 'npx harnesslab';
+const INVOKE = fileURLToPath(import.meta.url).endsWith('.ts') ? 'npm run harnesslab --' : 'npx @arslanym/harnesslab';
 const t = detectTheme();
 const rel = (p: string) => relative(process.cwd(), p) || '.';
 const label = (s: string) => labelFor(t, s);
