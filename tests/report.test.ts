@@ -92,5 +92,12 @@ describe('buildReport robustness (needs AUTHOR Task 10)', () => {
     ];
     expect(bestConfig(buildReport(rs, 2), 'm')!.config).toBe('full');
   });
+  it('a config with only error runs gets no row (nothing was measured) and errorRuns counts them', () => {
+    const rs = [rec('t1', 'm', 'full', 0, true), rec('t1', 'm', 'baseline', 0, false, { stopReason: 'error' })];
+    const d = buildReport(rs, 1);
+    expect(d.rows.map(r => r.config)).toEqual(['full']);
+    expect(d.errorRuns).toBe(1);
+    expect(stripAnsi(renderTerminal(makeTheme({ color: false, truecolor: false }), d))).toContain('1 error run(s)');
+  });
 });
 

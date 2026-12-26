@@ -9,7 +9,7 @@ import type { HarnessConfig, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
 import { BudgetError, inMatrix, latestPerCell, readResults, runBench, type BenchMeta } from './runner/bench.ts';
-import { sandboxAvailable } from './util/sandbox.ts';
+import { addSandboxDeny, sandboxAvailable } from './util/sandbox.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
 import { readTrace } from './trace/tracer.ts';
 import { toAiderYaml } from './export/aider.ts';
@@ -18,6 +18,8 @@ import { banner, box, header, progressLine, resultCard, stepLine, switchPills } 
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TASKS = join(ROOT, 'tasks');
+addSandboxDeny(ROOT); // the checkout (tasks/, .env) is off-limits to agent commands wherever it lives
+addSandboxDeny(TASKS);
 const RUNS = join(ROOT, 'runs');
 const SITE_REPORT = join(ROOT, 'site', 'public', 'report.json');
 const t = detectTheme();
@@ -169,7 +171,7 @@ async function cmdBench(argv: string[]): Promise<void> {
   const wanted = list(values.tasks);
   const tasks = wanted ? wanted.map(id => { const x = all.find(y => y.id === id); if (!x) throw new Error(`unknown task "${id}"`); return x; }) : all;
   const k = posInt(values.k, 'k'), concurrency = posInt(values.concurrency, 'concurrency'), maxUsd = Number(values['max-usd']);
-  if (!(maxUsd > 0)) throw new Error('--max-usd must be a positive number');
+  if (!(Number.isFinite(maxUsd) && maxUsd > 0)) throw new Error('--max-usd must be a positive, finite number of dollars');
   const benchId = values['bench-id'] ?? `bench-${stamp()}`;
   if (!SAFE_ID.test(benchId)) throw new Error('--bench-id may use letters, digits, ".", "_" and "-" only');
   const dryRun = values['dry-run']!;
@@ -181,12 +183,14 @@ async function cmdBench(argv: string[]): Promise<void> {
   const live = process.stdout.isTTY;
   let lastLogged = 0;
   let stoppedEarly: 'budget' | 'errors' | undefined;
+  let planOverBudget = false;
   try {
     const records = await runBench({
       benchId, runsDir: RUNS, tasks, models, configs, k, concurrency, maxUsd, dryRun,
       apiKey: dryRun ? '' : apiKey(), tasksRoot: TASKS,
       onPlan: p => {
-        const over = p.spentUsd + p.estimateUsd > maxUsd;
+        const over = p.todo > 0 && p.spentUsd + p.estimateUsd > maxUsd;
+        planOverBudget = over;
         console.log(box(t, [
           `${label('bench')} ${t.ink(benchId)}`,
           `${label('matrix')} ${t.ink(String(tasks.length))} ${t.ash('tasks ×')} ${t.ink(String(models.length))} ${t.ash('models ×')} ${t.ink(String(configs.length))} ${t.ash('configs ×')} ${t.ink(`k=${k}`)} ${t.ash('=')} ${t.ink(String(p.cells))} ${t.ash('runs')}`,
@@ -210,7 +214,11 @@ async function cmdBench(argv: string[]): Promise<void> {
         }
       },
     });
-    if (dryRun) { console.log(`  ${t.ash('dry run: nothing was called. Drop --dry-run to start.')}\n`); return; }
+    if (dryRun) {
+      console.log(`  ${t.ash('dry run: nothing was called. Drop --dry-run to start.')}\n`);
+      if (planOverBudget) process.exitCode = 3; // same code a real run would refuse with
+      return;
+    }
     if (stoppedEarly === 'budget') console.log(`\n  ${t.fail('⚠ stopped early: the next runs would pass --max-usd.')} ${t.ash('Re-run the same command with a higher --max-usd to resume.')}`);
     if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')} ${t.ash('Check the key and the provider status, then re-run the same command; error runs are retried.')}`);
     if (stoppedEarly) process.exitCode = 4;

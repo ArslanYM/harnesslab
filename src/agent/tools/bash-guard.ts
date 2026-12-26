@@ -1,6 +1,8 @@
 // Best-effort guard for shell commands. NOT a sandbox (see README): it blocks the obvious ways to
 // cause damage, reach the network, or peek at grading files.
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import type { Decision, ToolContext } from '../../types.ts';
 
 const DENY: Array<[RegExp, string]> = [
@@ -32,9 +34,28 @@ export function checkCommand(cmd: string, ctx: ToolContext): Decision {
   return { kind: 'allow' };
 }
 
-/** The ONLY environment a tool subprocess gets. Notably: no API keys. */
+// On macOS, /usr/bin/git and /usr/bin/python3 are xcrun shims that write a cache into the system tmpdir,
+// which the sandbox forbids. Putting the real Command Line Tools binaries first avoids the shim.
+const CLT_BIN = ['/Library/Developer/CommandLineTools/usr/bin'].find(d => process.platform === 'darwin' && existsSync(d));
+// The node running harnesslab. Inside the sandbox node can't resolve its own path (process.execPath becomes
+// "node"), so child `node` processes are found by PATH lookup, and a PATH entry the sandbox denies makes that
+// lookup fail with EPERM instead of moving on. So: this node's bin dir first, and no entries under $HOME.
+const NODE_BIN = dirname(realpathSync(process.execPath));
+
+/** The PATH tool subprocesses get: node first, then system dirs; nothing the sandbox would deny. */
+export function safePath(): string {
+  const home = realpathSync(homedir());
+  const rest = (process.env.PATH ?? '/usr/bin:/bin').split(':')
+    .filter(p => p && p !== NODE_BIN && p !== home && !p.startsWith(home + '/'));
+  return [NODE_BIN, ...(CLT_BIN ? [CLT_BIN] : []), ...rest].filter((p, i, a) => a.indexOf(p) === i).join(':');
+}
+
+/** The ONLY environment a tool subprocess gets: no API key; HOME and a private TMPDIR inside the run dir. */
 export function safeEnv(runDir: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { HOME: runDir, PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: process.env.LANG ?? 'en_US.UTF-8' };
-  if (process.env.TMPDIR) env.TMPDIR = process.env.TMPDIR;
-  return env;
+  return {
+    HOME: runDir,
+    PATH: safePath(),
+    LANG: process.env.LANG ?? 'en_US.UTF-8',
+    TMPDIR: join(runDir, '.tmp'),
+  };
 }

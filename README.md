@@ -85,7 +85,16 @@ With 24 tasks, single-run percentages mislead, so the report uses:
 
 ## Safety and limitations
 
-- **The agent runs shell commands on your machine, so every command is sandboxed by the OS.** On macOS, each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that blocks the network, your home directory (the checkout, `tasks/`, `.env`, `~/.ssh`), every other harnesslab run or grading directory, and inspecting other processes. The command's own run directory stays open. On top of that: a fresh temp directory per run, a timeout that kills the whole process group, cleanup of background processes, output caps, an allowlisted environment, and a denylist as a first line of defence.
+- **The agent runs shell commands on your machine, so every command is sandboxed by the OS.** On macOS, each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that:
+  - blocks the network
+  - blocks your home directory and the harnesslab checkout wherever it lives (`tasks/`, `.env`, `~/.ssh`)
+  - blocks every other harnesslab run or grading directory
+  - blocks **all writes outside the command's own directory**, and reading what others left in `/tmp` or the system tmpdir, so one trial (or agent code running during grading) has nowhere to stash hidden tests for another; each command gets a private `TMPDIR` inside its run directory
+  - blocks inspecting other processes, the clipboard, and driving other apps (`osascript`, `open`, Apple Events)
+
+  The command's own run directory stays open.
+- **No process outlives its command.** The whole process group is killed when a command ends. Daemons that escaped the group with `setsid` are also killed, found by a per-command marker in their environment or a working directory inside the run. A process that both scrubs its environment and leaves the run directory could survive. It would still be sandboxed, with no writes and no network. Full containment needs a container.
+- File tools refuse anything that isn't a regular file (a FIFO would otherwise block the harness), plus symlink escapes. There are also output caps and a denylist as a first line of defence.
 - **Linux has no sandbox yet.** `bench` refuses to run without one unless you set `HARNESSLAB_NO_SANDBOX=1`, and if you do, an agent *can* read the hidden tests. Container isolation is planned.
 - The API key is read from `.env` by the CLI process only. It is never placed in any environment, so tool subprocesses can't see it.
 - Grading requires the exact number of passing hidden tests recorded for each task, so a module that calls `process.exit(0)` doesn't pass. An agent that deliberately monkey-patches `assert` could still fool the grader. Traces make that visible, but it isn't detected automatically.

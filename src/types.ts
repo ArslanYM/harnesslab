@@ -101,4 +101,6 @@ export interface ReportData {
   perTask: Record<string, Record<string, number>>;
   /** perTaskCounts[taskId]["model/config"] = trials passed / trials scored (error runs excluded) */
   perTaskCounts: Record<string, Record<string, { passed: number; n: number }>>;
+  /** Runs left out because they ended in an infrastructure error. */
+  errorRuns?: number;
 }

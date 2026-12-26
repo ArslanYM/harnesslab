@@ -25,14 +25,14 @@ beforeAll(() => {
 
 describe('runCommand', () => {
   it('returns exit code and combined output', async () => {
-    const r = await runCommand('echo out; echo err 1>&2; exit 2', tmpdir(), 5000);
+    const r = await runCommand('echo out; echo err 1>&2; exit 2', mkdtempSync(join(tmpdir(), 'hl-cmd-')), 5000);
     expect(r.code).toBe(2);
     expect(r.output).toContain('out');
     expect(r.output).toContain('err');
     expect(r.timedOut).toBe(false);
   });
   it('kills on timeout', async () => {
-    const r = await runCommand('sleep 5', tmpdir(), 300);
+    const r = await runCommand('sleep 5', mkdtempSync(join(tmpdir(), 'hl-cmd-')), 300);
     expect(r.timedOut).toBe(true);
   });
 });

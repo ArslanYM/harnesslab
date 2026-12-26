@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, symlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -67,6 +68,7 @@ describe('safeEnv', () => {
     expect(env.HOME).toBe(ctx.runDir);
     expect(env.PATH).toBeTruthy();
     expect(Object.keys(env).sort()).toEqual(expect.arrayContaining(['HOME', 'PATH']));
+    expect(env.TMPDIR).toBe(join(ctx.runDir, '.tmp')); // private: no shared temp space between runs
     delete process.env.HARNESSLAB_API_KEY;
   });
 });
@@ -140,6 +142,37 @@ describe('file tools', () => {
   it('finish returns the summary', async () => {
     const r = await tool('finish').run({ summary: 'fixed it' }, ctx);
     expect(r.finished).toEqual({ summary: 'fixed it' });
+  });
+});
+
+describe('file tools refuse non-regular files (a FIFO would block the whole harness)', () => {
+  // If the guard is missing, the sync open blocks until the helper process touches the FIFO (after 2s),
+  // so a regression fails on timing instead of hanging the test run.
+  const unblockLater = (pipe: string, mode: 'write' | 'read') =>
+    spawn('sh', ['-c', mode === 'write' ? `sleep 2; echo x > "${pipe}"` : `sleep 2; cat "${pipe}" >/dev/null`], { detached: true, stdio: 'ignore' }).unref();
+  it('read_file on a FIFO returns an error immediately', async () => {
+    const pipe = join(ctx.runDir, 'p');
+    execFileSync('mkfifo', [pipe]);
+    unblockLater(pipe, 'write');
+    const started = Date.now();
+    const r = await tool('read_file').run({ path: 'p' }, ctx);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(r.isError).toBe(true);
+    expect(r.content).toMatch(/not a regular file/);
+  });
+  it('write_file onto a FIFO returns an error immediately', async () => {
+    const pipe = join(ctx.runDir, 'q');
+    execFileSync('mkfifo', [pipe]);
+    unblockLater(pipe, 'read');
+    const started = Date.now();
+    const r = await tool('write_file', 'whole-edit').run({ path: 'q', content: 'x' }, ctx);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(r.isError).toBe(true);
+  });
+  it('read_file on a directory says so', async () => {
+    mkdirSync(join(ctx.runDir, 'd'));
+    const r = await tool('read_file').run({ path: 'd' }, ctx);
+    expect(r.content).toMatch(/not a regular file/);
   });
 });
 

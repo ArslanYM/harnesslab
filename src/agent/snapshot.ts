@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-const SKIP = new Set(['node_modules', '.git']);
+const SKIP = new Set(['node_modules', '.git', '.tmp']); // .tmp: the sandbox's private TMPDIR
 
 export async function snapshotDir(dir: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
