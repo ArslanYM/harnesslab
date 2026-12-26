@@ -1309,3 +1309,33 @@ code,
     padding: 18px 18px 22px;
   }
 }
+
+/* Key findings from the first full bench */
+.findings {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.finding {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 22px;
+  background: var(--paper, #fff);
+}
+.finding__num {
+  margin: 0 0 8px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.finding__num--fail { color: var(--fail); }
+.finding__num--pass { color: var(--pass); }
+.finding__text { margin: 0; color: var(--body); font-size: 15px; line-height: 1.55; }
+.finding__text strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 860px) {
+  .findings { grid-template-columns: 1fr; }
+}

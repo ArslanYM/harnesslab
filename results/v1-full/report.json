@@ -1,0 +1,1843 @@
+{
+  "generatedAt": "2026-12-26T11:53:13.077Z",
+  "k": 3,
+  "rows": [
+    {
+      "model": "deepseek-flash",
+      "config": "full",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.9305555555555557,
+        "lo": 0.875,
+        "hi": 0.9722222222222223
+      },
+      "pass1Wilson": {
+        "mean": 0.9305555555555556,
+        "lo": 0.8768902402422171,
+        "hi": 0.961845271278221
+      },
+      "passHatK": 0.8541666666666666,
+      "deltaVsFull": null,
+      "usdPerTask": 0.01234972291666667,
+      "meanSteps": 16.78472222222222,
+      "meanTokens": 197647.80555555556,
+      "p50WallMs": 29370,
+      "bashEditRate": 0.6,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 89,
+        "no_tool_call": 20,
+        "max_steps": 35,
+        "error": 0
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-feedback",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.8402777777777778,
+        "lo": 0.7361111111111112,
+        "hi": 0.9305555555555555
+      },
+      "pass1Wilson": {
+        "mean": 0.8402777777777778,
+        "lo": 0.7717231945072308,
+        "hi": 0.8911484194363412
+      },
+      "passHatK": 0.7916666666666666,
+      "deltaVsFull": {
+        "mean": -0.09027777777777778,
+        "lo": -0.16666666666666666,
+        "hi": -0.027777777777777773
+      },
+      "usdPerTask": 0.011878150000000006,
+      "meanSteps": 17.430555555555557,
+      "meanTokens": 187931.09722222222,
+      "p50WallMs": 28981.5,
+      "bashEditRate": 0.5778301886792453,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 83,
+        "no_tool_call": 14,
+        "max_steps": 47,
+        "error": 0
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-todo",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.9444444444444443,
+        "lo": 0.8819444444444445,
+        "hi": 0.9861111111111112
+      },
+      "pass1Wilson": {
+        "mean": 0.9444444444444444,
+        "lo": 0.8942077629122577,
+        "hi": 0.9715837328507752
+      },
+      "passHatK": 0.8958333333333334,
+      "deltaVsFull": {
+        "mean": 0.013888888888888893,
+        "lo": -0.041666666666666664,
+        "hi": 0.0763888888888889
+      },
+      "usdPerTask": 0.010803167249999999,
+      "meanSteps": 13.659722222222221,
+      "meanTokens": 155461.00694444444,
+      "p50WallMs": 23996.5,
+      "bashEditRate": 0.5895522388059702,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 92,
+        "no_tool_call": 32,
+        "max_steps": 20,
+        "error": 0
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "no-repair",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.8958333333333334,
+        "lo": 0.8333333333333335,
+        "hi": 0.9513888888888887
+      },
+      "pass1Wilson": {
+        "mean": 0.8958333333333334,
+        "lo": 0.8352430256008905,
+        "hi": 0.9358525253130607
+      },
+      "passHatK": 0.75,
+      "deltaVsFull": {
+        "mean": -0.03472222222222223,
+        "lo": -0.08333333333333336,
+        "hi": 0.013888888888888886
+      },
+      "usdPerTask": 0.012900521416666665,
+      "meanSteps": 16.63888888888889,
+      "meanTokens": 202033.27083333334,
+      "p50WallMs": 29059,
+      "bashEditRate": 0.5470085470085471,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 87,
+        "no_tool_call": 22,
+        "max_steps": 35,
+        "error": 0
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "whole-edit",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.8819444444444446,
+        "lo": 0.8124999999999999,
+        "hi": 0.9444444444444445
+      },
+      "pass1Wilson": {
+        "mean": 0.8819444444444444,
+        "lo": 0.8190672428745847,
+        "hi": 0.9249723237967717
+      },
+      "passHatK": 0.7916666666666666,
+      "deltaVsFull": {
+        "mean": -0.048611111111111126,
+        "lo": -0.09722222222222225,
+        "hi": 2.3129646346357427e-18
+      },
+      "usdPerTask": 0.013639644083333334,
+      "meanSteps": 16.59027777777778,
+      "meanTokens": 203544.36805555556,
+      "p50WallMs": 33155,
+      "bashEditRate": 0.5782051282051283,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 95,
+        "no_tool_call": 19,
+        "max_steps": 30,
+        "error": 0
+      }
+    },
+    {
+      "model": "deepseek-flash",
+      "config": "baseline",
+      "n": 144,
+      "tasks": 48,
+      "pass1": {
+        "mean": 0.9097222222222223,
+        "lo": 0.8402777777777777,
+        "hi": 0.9652777777777778
+      },
+      "pass1Wilson": {
+        "mean": 0.9097222222222222,
+        "lo": 0.8516690195604465,
+        "hi": 0.9464825155960993
+      },
+      "passHatK": 0.8541666666666666,
+      "deltaVsFull": {
+        "mean": -0.020833333333333332,
+        "lo": -0.0763888888888889,
+        "hi": 0.034722222222222224
+      },
+      "usdPerTask": 0.010887103374999997,
+      "meanSteps": 14.930555555555555,
+      "meanTokens": 161444.20138888888,
+      "p50WallMs": 25690.5,
+      "bashEditRate": 0.590778097982709,
+      "contaminated": 0,
+      "stopReasons": {
+        "finish": 77,
+        "no_tool_call": 41,
+        "max_steps": 26,
+        "error": 0
+      }
+    }
+  ],
+  "perTask": {
+    "cache-monolith-split": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "cache-snapshot-eviction-bugs": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 0.6666666666666666
+    },
+    "cache-tag-invalidation-feature": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 0.3333333333333333,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.6666666666666666,
+      "deepseek-flash/baseline": 1
+    },
+    "callbacks-to-async": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "class-to-functions": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "cli-verbose-flag": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "csv-quoted-fields": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "csv-rollup-report-bugs": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "dag-scheduler-spec": {
+      "deepseek-flash/full": 0.6666666666666666,
+      "deepseek-flash/no-feedback": 0.3333333333333333,
+      "deepseek-flash/no-todo": 0,
+      "deepseek-flash/no-repair": 0.3333333333333333,
+      "deepseek-flash/whole-edit": 0,
+      "deepseek-flash/baseline": 0.3333333333333333
+    },
+    "date-off-by-one": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "dedupe-formatters": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "duration-parse": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "event-emitter-once": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "extract-validators": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "glob-match": {
+      "deepseek-flash/full": 0.3333333333333333,
+      "deepseek-flash/no-feedback": 0,
+      "deepseek-flash/no-todo": 0.6666666666666666,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.3333333333333333,
+      "deepseek-flash/baseline": 1
+    },
+    "inline-parser-spec": {
+      "deepseek-flash/full": 0.3333333333333333,
+      "deepseek-flash/no-feedback": 0,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.3333333333333333,
+      "deepseek-flash/baseline": 0.3333333333333333
+    },
+    "ipv4-cidr-contains": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.6666666666666666,
+      "deepseek-flash/baseline": 1
+    },
+    "jobrunner-resource-pools": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "ledger-account-holds": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 0,
+      "deepseek-flash/no-todo": 0.6666666666666666,
+      "deepseek-flash/no-repair": 0.3333333333333333,
+      "deepseek-flash/whole-edit": 0.6666666666666666,
+      "deepseek-flash/baseline": 1
+    },
+    "ledger-audit-query-language": {
+      "deepseek-flash/full": 0.6666666666666666,
+      "deepseek-flash/no-feedback": 0,
+      "deepseek-flash/no-todo": 0.3333333333333333,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.3333333333333333,
+      "deepseek-flash/baseline": 0.3333333333333333
+    },
+    "ledger-balance-discrepancies": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "ledger-where-filter-spec": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "liquid-engine-split-monolith": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 0.3333333333333333,
+      "deepseek-flash/no-todo": 0.6666666666666666,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 0.6666666666666666
+    },
+    "lru-cache-ttl": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "markdown-escaping-nesting-bugs": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 0.6666666666666666,
+      "deepseek-flash/baseline": 1
+    },
+    "markdown-table-render": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "money-rounding": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "order-reservation-totals-bugs": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "pagination-last-page": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "priority-queue-stable": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "promotions-engine-spec": {
+      "deepseek-flash/full": 0.6666666666666666,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "rename-entity": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "retry-backoff-cap": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "roman-strict": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "router-middleware-bugs": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "router-split-monolith": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "router-typed-params": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 0.6666666666666666,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "semver-compare": {
+      "deepseek-flash/full": 0.6666666666666666,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "slugify-spec": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "split-config-module": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "split-markdown-parser": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "split-orchestrator-module": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "stats-output-module-split": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "tax-inclusive-pricing-feature": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "template-expression-evaluator-spec": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 0.6666666666666666,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.6666666666666666,
+      "deepseek-flash/whole-edit": 0.3333333333333333,
+      "deepseek-flash/baseline": 0.3333333333333333
+    },
+    "template-strict-undefined-locations": {
+      "deepseek-flash/full": 0.3333333333333333,
+      "deepseek-flash/no-feedback": 0,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 0.3333333333333333,
+      "deepseek-flash/whole-edit": 0.3333333333333333,
+      "deepseek-flash/baseline": 0
+    },
+    "token-bucket": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    },
+    "url-query-encoding": {
+      "deepseek-flash/full": 1,
+      "deepseek-flash/no-feedback": 1,
+      "deepseek-flash/no-todo": 1,
+      "deepseek-flash/no-repair": 1,
+      "deepseek-flash/whole-edit": 1,
+      "deepseek-flash/baseline": 1
+    }
+  },
+  "perTaskCounts": {
+    "cache-monolith-split": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "cache-snapshot-eviction-bugs": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 2,
+        "n": 3
+      }
+    },
+    "cache-tag-invalidation-feature": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "callbacks-to-async": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "class-to-functions": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "cli-verbose-flag": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "csv-quoted-fields": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "csv-rollup-report-bugs": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "dag-scheduler-spec": {
+      "deepseek-flash/full": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 1,
+        "n": 3
+      }
+    },
+    "date-off-by-one": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "dedupe-formatters": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "duration-parse": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "event-emitter-once": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "extract-validators": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "glob-match": {
+      "deepseek-flash/full": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "inline-parser-spec": {
+      "deepseek-flash/full": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 1,
+        "n": 3
+      }
+    },
+    "ipv4-cidr-contains": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "jobrunner-resource-pools": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "ledger-account-holds": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "ledger-audit-query-language": {
+      "deepseek-flash/full": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 1,
+        "n": 3
+      }
+    },
+    "ledger-balance-discrepancies": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "ledger-where-filter-spec": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "liquid-engine-split-monolith": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 2,
+        "n": 3
+      }
+    },
+    "lru-cache-ttl": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "markdown-escaping-nesting-bugs": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "markdown-table-render": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "money-rounding": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "order-reservation-totals-bugs": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "pagination-last-page": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "priority-queue-stable": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "promotions-engine-spec": {
+      "deepseek-flash/full": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "rename-entity": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "retry-backoff-cap": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "roman-strict": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "router-middleware-bugs": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "router-split-monolith": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "router-typed-params": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "semver-compare": {
+      "deepseek-flash/full": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "slugify-spec": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "split-config-module": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "split-markdown-parser": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "split-orchestrator-module": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "stats-output-module-split": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "tax-inclusive-pricing-feature": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "template-expression-evaluator-spec": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 2,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 1,
+        "n": 3
+      }
+    },
+    "template-strict-undefined-locations": {
+      "deepseek-flash/full": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 0,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 1,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 0,
+        "n": 3
+      }
+    },
+    "token-bucket": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    },
+    "url-query-encoding": {
+      "deepseek-flash/full": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-feedback": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-todo": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/no-repair": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/whole-edit": {
+        "passed": 3,
+        "n": 3
+      },
+      "deepseek-flash/baseline": {
+        "passed": 3,
+        "n": 3
+      }
+    }
+  },
+  "errorRuns": 0
+}

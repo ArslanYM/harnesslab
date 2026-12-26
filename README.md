@@ -27,7 +27,23 @@ The default bench runs six configs: `full` (everything on), one config per switc
 
 ## Results
 
-*No published results yet.* v1 is the tool; the first full bench on the 48-task set comes next. A bench report shows, for each model and config, pass@1 with a 95% CI, pass^k, the paired Δ vs `full`, and $/task. The website renders the same `report.json`.
+First full bench (`v1-full`, 2026-12-26): DeepSeek Flash, 48 tasks × 6 configs × 3 trials = 864 sandboxed runs. It took 68 minutes, cost $10.43, and had 0 errors and 0 contaminated runs.
+
+| config | pass@1 [95% CI] | Δ vs full [95% CI] | pass^3 | $/task | steps |
+|---|---|---|---|---|---|
+| full | 93% [88–97] | — | 85% | $0.0123 | 16.8 |
+| no-feedback | 84% [74–93] | **−9 [−17, −3]** | 79% | $0.0119 | 17.4 |
+| no-todo | 94% [88–99] | +1 [−4, +8] | 90% | $0.0108 | 13.7 |
+| no-repair | 90% [83–95] | −3 [−8, +1] | 75% | $0.0129 | 16.6 |
+| whole-edit | 88% [81–94] | −5 [−10, 0] | 79% | $0.0136 | 16.6 |
+| baseline | 91% [84–97] | −2 [−8, +3] | 85% | $0.0109 | 14.9 |
+
+- **Test feedback is the switch that matters.** It is the only feature whose Δ interval excludes zero: without it, pass@1 drops 9 points.
+- **The plan tool buys nothing for this model.** `no-todo` matches `full` on accuracy, takes 3 fewer steps and costs 12% less, so `export` picks it.
+- **Whole-file edits and no tool repair lean worse,** but their intervals touch zero. More trials or more tasks would settle them.
+- One model so far. Rows for DeepSeek Flash with thinking and V4 Pro come next.
+
+The full report, per-task table and raw results are in [`results/v1-full/`](results/v1-full/). The website renders the same `report.json`.
 
 ## Quickstart
 

@@ -1,8 +1,11 @@
-[38;2;139;148;160m# harnesslab: best harness config for deepseek-flash (baseline)[39m
-[38;2;139;148;160m# pass@1 93% [78%–100%] over 8 tasks × k, $0.0076/task[39m
+[38;2;139;148;160m# harnesslab: best harness config for deepseek-flash (no-todo)[39m
+[38;2;139;148;160m# pass@1 94% [88%–99%] over 48 tasks × k, $0.0108/task[39m
 model: deepseek/deepseek-flash
-edit-format: whole
-auto-test: false
+edit-format: diff
+auto-test: true
+test-cmd: "npm test"
 
 [38;2;139;148;160m# Not mappable to Aider:[39m
+[38;2;139;148;160m#   - toolRepair (fixing malformed tool-call JSON): Aider does not use tool[39m
+[38;2;139;148;160m#     calls for edits[39m
 [38;2;139;148;160m#   - maxSteps 25: no Aider equivalent[39m

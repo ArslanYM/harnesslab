@@ -45,3 +45,12 @@ The author chose to ship v1 as a tool first. The README and website say plainly 
 
 ## D6 · npm package: fixtures from the package, user data from the working folder (2026-12-26)
 v1.1 ships as `npx harnesslab`: one esbuild bundle (`dist/cli.js`, `openai` external) plus `tasks/`. The task fixtures are read from the package (found by walking up to the `package.json` named `harnesslab`, so the same code works from `src/` and `dist/`). Everything the user owns, `.env` and `runs/`, lives in the current working directory; `./.env` wins over an exported `HARNESSLAB_API_KEY`. The sandbox denies both the package and the working folder to agent commands, and `run`/`bench` refuse to start from a folder that contains the temp dir or the node install (such as `/`), because denying it would break every command. The website's `report.json` is only written from a checkout, where `site/` exists.
+
+## D7 · First full bench (2026-12-26)
+`v1-full`: deepseek-flash, all 48 tasks, 6 configs, k=3, so 864 runs. It took 68 minutes and cost $10.43 (the dry run estimated $8.63), with 0 errors and 0 contaminated runs. `full` scored 93% [88–97], higher than the 77% calibration on the hard half, because the easy 24 tasks are near the ceiling.
+- **Test feedback:** −9 pp [−17, −3]. It is the only Δ that excludes zero.
+- **Plan tool:** dropping it is free in accuracy (+1 [−4, +8]) and 12% cheaper, with 13.7 against 16.8 steps. `export` picks `no-todo`.
+- **Whole-file edits** (−5 [−10, 0]) and **no tool repair** (−3 [−8, +1]) lean negative but are not significant.
+- 35 of 144 `full` runs hit the 25-step limit. Discriminating tasks are concentrated in the hard set: dag-scheduler-spec, glob-match, inline-parser-spec, ledger-account-holds, ledger-audit-query-language, liquid-engine-split-monolith and the template-* specs.
+- Results are copied to `results/v1-full/` (report, report.json, results.jsonl; traces stay local at 83 MB). The website's `report.json` now holds these numbers and the sample badge is gone. Next: the thinking and V4 Pro rows.
+

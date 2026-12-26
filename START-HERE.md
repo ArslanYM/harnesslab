@@ -32,10 +32,11 @@ npm run build && npm pack --dry-run               # the bundle and exactly what 
 1. ~~**Pilot gate.**~~ Done: failed on the easy tasks (ceiling effect), see `DECISIONS.md` D3.
 2. ~~**Harder tasks.**~~ Done: 48 tasks, calibrated, see D4.
 3. ~~**Launch v1.**~~ The tool, website and docs, without published results (D5).
-4. ~~**npm package (v1.1).**~~ `npx harnesslab`; ready to publish, not published yet.
-5. **Second gate (about $1).** `full` vs `baseline` on the discriminating hard tasks. If no Δ has a CI that excludes 0, rethink before spending more.
-6. **Full bench (about $10–15).** 48 tasks × 6 configs × k=3 on deepseek-flash, then fill in the README Results section and swap the website's sample numbers for real ones.
-7. **Later:** more models (other cheap providers), a step-budget switch, a Linux sandbox (container).
+4. ~~**npm package (v1.1).**~~ `npx harnesslab` (D6).
+5. ~~**Second gate.**~~ Skipped: the full bench answered it directly.
+6. ~~**Full bench.**~~ Done: 864 runs, $10.43. Test feedback is worth 9 points, and the plan tool is worth nothing (D7, `results/v1-full/`).
+7. **Next:** the deepseek-flash-think and deepseek-v4-pro rows (about $10–30 each).
+8. **Later:** more models (other cheap providers), a step-budget switch, a Linux sandbox (container).
 
 ## Known limits
 

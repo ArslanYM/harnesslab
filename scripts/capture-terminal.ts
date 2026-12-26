@@ -54,8 +54,10 @@ const emptyRuns = mkdtempSync(join(tmpdir(), 'harnesslab-capture-'));
 try {
   save('help.ans', cli(['--help']));
   save('dryrun.ans', cli(['bench', '--dry-run', '--bench-id', 'my-first-bench', '--runs-dir', emptyRuns]));
-  save('run.ans', cli(['show', resolve(values.trace!)]));
-  save('report.ans', cli(['report', '--no-write', '--bench-id', values['bench-id']!, '--runs-dir', runsDir]));
+  // `show` replays the trace with the same header and step log that `run` prints live; label it as the run it was.
+  save('run.ans', cli(['show', resolve(values.trace!)]).replace(/ show · \S+\.jsonl/, ' run'));
+  // --no-write keeps the capture read-only; its notice is about the capture, not what a user sees, so drop it.
+  save('report.ans', (cli(['report', '--no-write', '--bench-id', values['bench-id']!, '--runs-dir', runsDir])).replace(/\n[^\n]*--no-write[^\n]*\n/, '\n'));
   // export always writes plain YAML (so it stays a valid file); the muted comments are added here, for the site only.
   const muted = (l: string) => (l.startsWith('#') ? `\x1b[38;2;139;148;160m${l}\x1b[39m` : l); // muted #8B94A0
   save('export.ans', cli(['export', '--format', 'aider', '--bench-id', values['bench-id']!, '--runs-dir', runsDir]).split('\n').map(muted).join('\n'));

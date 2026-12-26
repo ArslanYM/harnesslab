@@ -206,6 +206,21 @@
           </p>
         </div>
 
+        <ul class="findings" aria-label="What the first full bench found">
+          <li class="finding">
+            <p class="finding__num finding__num--fail">−9 pts</p>
+            <p class="finding__text"><strong>Test feedback is the switch that matters.</strong> Without it, DeepSeek Flash drops from 93% to 84%, and it is the only change whose interval stays clear of zero.</p>
+          </li>
+          <li class="finding">
+            <p class="finding__num finding__num--pass">−12% cost</p>
+            <p class="finding__text"><strong>The plan tool costs money and buys nothing.</strong> Without it, Flash passes 94% of runs in fewer steps, so the export picks that config.</p>
+          </li>
+          <li class="finding">
+            <p class="finding__num">$10.43</p>
+            <p class="finding__text"><strong>For the whole bench.</strong> 48 tasks, 6 configs, 3 tries each: 864 sandboxed runs in 68 minutes, about 1.2 cents a task.</p>
+          </li>
+        </ul>
+
         <div class="card bench">
           <div class="bench__side">
             <div class="field" data-models-field>
