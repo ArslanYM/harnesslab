@@ -17,10 +17,52 @@ export const PALETTE = {
 };
 export type ColorName = keyof typeof PALETTE;
 
-/** Nearest xterm-256 colour cube entry. */
-export function to256([r, g, b]: RGB): number {
-  const q = (v: number) => Math.round((v / 255) * 5);
-  return 16 + 36 * q(r) + 6 * q(g) + q(b);
+// The real xterm-256 levels: the 6x6x6 cube (16-231) does NOT step evenly, and the grey ramp (232-255) is 8, 18, ... 238.
+const CUBE = [0, 95, 135, 175, 215, 255];
+const dist2 = (a: RGB, b: RGB) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+/** The RGB an xterm-256 colour index (16-255) actually shows. */
+export function from256(n: number): RGB {
+  if (n >= 232) { const v = 8 + 10 * (n - 232); return [v, v, v]; }
+  const i = n - 16;
+  return [CUBE[Math.floor(i / 36)]!, CUBE[Math.floor(i / 6) % 6]!, CUBE[i % 6]!];
+}
+
+/** Nearest xterm-256 colour: the closest cube step per channel, or the closest grey-ramp entry if that is nearer. */
+export function to256(rgb: RGB): number {
+  const step = (v: number) => CUBE.reduce((best, c, i) => (Math.abs(c - v) < Math.abs(CUBE[best]! - v) ? i : best), 0);
+  const cube = 16 + 36 * step(rgb[0]) + 6 * step(rgb[1]) + step(rgb[2]);
+  const avg = (rgb[0] + rgb[1] + rgb[2]) / 3;
+  const grey = 232 + Math.max(0, Math.min(23, Math.round((avg - 8) / 10)));
+  return dist2(from256(grey), rgb) < dist2(from256(cube), rgb) ? grey : cube;
+}
+
+/** WCAG contrast ratio of a colour against white. */
+export function contrastOnWhite(rgb: RGB): number {
+  const lin = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lum = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  return 1.05 / (lum + 0.05);
+}
+
+/**
+ * The 256-colour stand-in for a token: the nearest xterm-256 colour, unless that one would read worse on a light
+ * terminal than 3:1 on white (or than the spec hex itself, if that is lower); then the nearest one that does not.
+ */
+const fallbackCache = new Map<string, number>();
+export function fallback256(rgb: RGB): number {
+  const key = rgb.join(',');
+  const hit = fallbackCache.get(key);
+  if (hit !== undefined) return hit;
+  const n = pickFallback(rgb);
+  fallbackCache.set(key, n);
+  return n;
+}
+function pickFallback(rgb: RGB): number {
+  const nearest = to256(rgb);
+  const floor = Math.min(3, contrastOnWhite(rgb));
+  if (contrastOnWhite(from256(nearest)) >= floor) return nearest;
+  const all = Array.from({ length: 240 }, (_, i) => i + 16).sort((a, b) => dist2(from256(a), rgb) - dist2(from256(b), rgb));
+  return all.find(n => contrastOnWhite(from256(n)) >= floor) ?? nearest;
 }
 
 export interface Theme {
@@ -35,7 +77,7 @@ export interface Theme {
 }
 
 export function makeTheme(opts: { color: boolean; truecolor: boolean }): Theme {
-  const fg = (rgb: RGB) => (opts.truecolor ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m` : `\x1b[38;5;${to256(rgb)}m`);
+  const fg = (rgb: RGB) => (opts.truecolor ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m` : `\x1b[38;5;${fallback256(rgb)}m`);
   const paint = (c: ColorName, s: string) => (!opts.color || s === '' ? s : `${fg(PALETTE[c])}${s}\x1b[39m`);
   return {
     enabled: opts.color,

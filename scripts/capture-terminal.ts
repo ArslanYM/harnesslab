@@ -56,7 +56,9 @@ try {
   save('dryrun.ans', cli(['bench', '--dry-run', '--bench-id', 'my-first-bench', '--runs-dir', emptyRuns]));
   save('run.ans', cli(['show', resolve(values.trace!)]));
   save('report.ans', cli(['report', '--no-write', '--bench-id', values['bench-id']!, '--runs-dir', runsDir]));
-  save('export.ans', cli(['export', '--format', 'aider', '--bench-id', values['bench-id']!, '--runs-dir', runsDir]));
+  // export always writes plain YAML (so it stays a valid file); the muted comments are added here, for the site only.
+  const muted = (l: string) => (l.startsWith('#') ? `\x1b[38;2;139;148;160m${l}\x1b[39m` : l); // muted #8B94A0
+  save('export.ans', cli(['export', '--format', 'aider', '--bench-id', values['bench-id']!, '--runs-dir', runsDir]).split('\n').map(muted).join('\n'));
 } finally {
   rmSync(emptyRuns, { recursive: true, force: true });
 }

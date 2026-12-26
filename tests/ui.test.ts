@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PALETTE, makeTheme, stripAnsi, visibleWidth } from '../src/ui/theme.ts';
+import { PALETTE, makeTheme, stripAnsi, visibleWidth, to256, from256, fallback256, contrastOnWhite } from '../src/ui/theme.ts';
 import { ciBar, switchPills, stepLine, resultCard, progressLine, banner, box, header, mark, TAGLINE } from '../src/ui/render.ts';
 import { DEFAULT_CONFIGS } from '../harnesslab.config.ts';
 
@@ -31,6 +31,26 @@ describe('theme', () => {
   });
   it('256-color fallback when truecolor is off', () => {
     expect(makeTheme({ color: true, truecolor: false }).sky('x')).toMatch(/\x1b\[38;5;\d+m/);
+  });
+  it('to256 uses the real cube steps (0,95,135,175,215,255) and the grey ramp', () => {
+    expect(from256(103)).toEqual([135, 135, 175]);
+    expect(from256(246)).toEqual([148, 148, 148]);
+    expect(to256([139, 148, 160])).toBe(246); // muted #8B94A0 → grey 246 (#949494), not cube 145 (#AFAFAF)
+    expect(to256([0, 0, 0])).toBe(16);
+    expect(to256([255, 255, 255])).toBe(231);
+    expect(to256([0, 135, 175])).toBe(31); // exact cube entries map to themselves
+    for (let n = 16; n < 256; n++) expect(from256(to256(from256(n)))).toEqual(from256(n));
+  });
+  it('every token keeps its light-terminal contrast in 256-colour mode (>= 3:1 on white, or the spec hex if lower)', () => {
+    for (const [name, rgb] of Object.entries(PALETTE)) {
+      const n = fallback256(rgb);
+      const got = from256(n);
+      const floor = Math.min(3, contrastOnWhite(rgb));
+      expect(contrastOnWhite(got), `${name} → ${n}`).toBeGreaterThanOrEqual(floor);
+      // and it stays close to the spec hex: no channel off by more than one cube step's worth
+      for (let i = 0; i < 3; i++) expect(Math.abs(got[i]! - rgb[i]!), `${name} → ${n} channel ${i}`).toBeLessThanOrEqual(50);
+    }
+    expect(makeTheme({ color: true, truecolor: false }).muted('x')).toContain('\x1b[38;5;246m');
   });
   it('visibleWidth ignores escape codes and counts wide glyphs as 1', () => {
     expect(visibleWidth(color.ink('abc'))).toBe(3);

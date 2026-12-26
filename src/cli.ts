@@ -344,8 +344,8 @@ async function cmdExport(argv: string[]): Promise<void> {
   const best = bestConfig(data, modelLabel);
   if (!best) throw new Error(`no results for model "${modelLabel}" in ${benchId}`);
   const yaml = toAiderYaml({ model: findModel(modelLabel), config: findConfig(best.config), row: best, testCmd: values['test-cmd']! });
-  // To stdout: plain YAML, with comments in muted only when colour is on (a pipe or NO_COLOR gets clean YAML).
-  if (!values.out) { process.stdout.write(yaml.split('\n').map(l => (l.startsWith('#') ? t.muted(l) : l)).join('\n')); return; }
+  // To stdout: always plain YAML, never coloured (even under FORCE_COLOR), so `export > file.yml` is a valid config.
+  if (!values.out) { process.stdout.write(yaml); return; }
   writeFileSync(values.out, yaml);
   console.log(`\n  ${t.pass('✓')} wrote ${values.out}\n    ${t.muted(`${modelLabel} → ${best.config} (${Math.round(best.pass1.mean * 100)}% pass@1)`)}\n`);
 }
