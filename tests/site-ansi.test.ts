@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ansiToHtml, ansiToHtmlLines, color256 } from '../site/src/ansi.ts';
+import { ansiToHtml, ansiToHtmlLines, color256, contrast, DIM_OPACITY, readableOn } from '../site/src/ansi.ts';
 
 const E = '\x1b[';
 
@@ -33,7 +33,28 @@ describe('site ANSI renderer', () => {
     const s = `${E}38;2;237;233;226mtext${E}39m`;
     expect(ansiToHtml(s)).toContain('#EDE9E2');
     expect(ansiToHtml(s, { lightToInk: true })).toBe('<span style="color:#16191D">text</span>');
-    expect(ansiToHtml(`${E}38;2;46;124;246mx`, { lightToInk: true })).toContain('#2E7CF6');
+    // Colours that already read well on the light window are kept.
+    expect(ansiToHtml(`${E}38;2;30;100;200mx`, { lightToInk: true })).toContain('#1E64C8');
+  });
+
+  it('darkens mid-light captures colours to AA contrast on the light window', () => {
+    const bg = '#FBFCFD';
+    const colourOf = (html: string) => /color:(#[0-9A-F]{6})/.exec(html)![1]!;
+    // Old palette secondary grey: low saturation, so it becomes the site's muted text colour.
+    const grey = colourOf(ansiToHtml(`${E}38;2;161;156;148mpath`, { lightToInk: true }));
+    expect(grey).toBe('#6B7480');
+    expect(contrast(grey, bg)).toBeGreaterThanOrEqual(4.5);
+    // Old orange keeps its hue but gets darker.
+    const orange = colourOf(ansiToHtml(`${E}38;2;232;162;90m$0.04`, { lightToInk: true }));
+    expect(contrast(orange, bg)).toBeGreaterThanOrEqual(4.5);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(orange.slice(i, i + 2), 16));
+    expect(r! > g! && g! > b!).toBe(true);
+    // Dim grey stays readable after the .a-d opacity is applied.
+    const dim = ansiToHtml(`${E}2m${E}38;2;161;156;148mthinking`, { lightToInk: true });
+    expect(dim).toContain('class="a-d"');
+    const dimFg = colourOf(dim);
+    const blended = readableOn(dimFg, bg, 4.5, DIM_OPACITY);
+    expect(blended).toBe(dimFg);
   });
 
   it('computes the 256-colour cube and grey ramp', () => {

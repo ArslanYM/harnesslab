@@ -1,6 +1,6 @@
 import './style.css';
 import { initBench, renderBenchError } from './bench';
-import { initCopyButtons } from './copy';
+import { initCopyButtons, wrapCommandWords } from './copy';
 import { initTerminals } from './terminal';
 import { loadReport } from './types';
 
@@ -12,6 +12,7 @@ const onScroll = () => nav?.classList.toggle('is-scrolled', window.scrollY > 8);
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
+wrapCommandWords();
 initCopyButtons(live);
 initTerminals({ reduced });
 drawBootstrap();

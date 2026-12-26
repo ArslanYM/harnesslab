@@ -44,3 +44,29 @@ function fallbackCopy(text: string): boolean {
   ta.remove();
   return ok;
 }
+
+/**
+ * Put each word of a command box's <code> in a nowrap span, so on narrow screens a command
+ * wraps only at spaces ("npx harnesslab bench" / "--dry-run") or after the "=" of KEY=value,
+ * never inside a flag.
+ * The spaces stay as text between the spans, so textContent (and the copied command) is unchanged.
+ */
+export function wrapCommandWords(root: ParentNode = document) {
+  root.querySelectorAll<HTMLElement>('.cmd code').forEach((code) => {
+    if (code.children.length) return;
+    const words = (code.textContent ?? '').trim().split(/\s+/).filter(Boolean);
+    code.textContent = '';
+    words.forEach((w, i) => {
+      if (i) code.append(' ');
+      // A long KEY=value word may also break after its "=": the parts get their own nowrap spans
+      // with a <wbr> between them (a <wbr> inside a nowrap span would be ignored).
+      w.split(/(?<==)/).forEach((part, j) => {
+        if (j) code.append(document.createElement('wbr'));
+        const span = document.createElement('span');
+        span.className = 'cmd__w';
+        span.textContent = part;
+        code.append(span);
+      });
+    });
+  });
+}

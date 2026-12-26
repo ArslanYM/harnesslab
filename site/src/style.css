@@ -271,6 +271,9 @@ code,
   font-size: 13.5px;
   scrollbar-width: none;
 }
+.cmd__w {
+  white-space: nowrap;
+}
 .cmd code::-webkit-scrollbar {
   display: none;
 }
@@ -511,7 +514,7 @@ code,
   font-weight: 700;
 }
 .a-d {
-  opacity: 0.62;
+  opacity: 0.8; /* keep in step with DIM_OPACITY in ansi.ts */
 }
 .t-prompt {
   color: var(--sky);
@@ -1283,9 +1286,15 @@ code,
   .h1 {
     font-size: 31px;
   }
+  /* Wrap long commands only between words: each word sits in a nowrap .cmd__w (see copy.ts). */
   .cmd code {
     white-space: normal;
-    overflow-wrap: anywhere;
+  }
+  .cmd--hero {
+    height: auto;
+    min-height: 44px;
+    padding-top: 7px;
+    padding-bottom: 7px;
   }
   .term__body,
   .term--hero .term__body,
