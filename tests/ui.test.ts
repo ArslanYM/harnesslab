@@ -128,20 +128,20 @@ describe('cards and lines', () => {
   });
   it('banner contains the mark, the name, the version and the tagline', () => {
     const s = stripAnsi(banner(color, '1.2.3'));
-    expect(s).toContain('▂▄▆█ harnesslab v1.2.3');
+    expect(s).toContain('━○●━ harnesslab v1.2.3');
     expect(s).toContain(TAGLINE);
     expect(s.split('\n')).toHaveLength(2);
   });
 });
 
 describe('mark', () => {
-  it('renders four rising bars then the name', () => {
-    expect(mark(plain)).toBe('▂▄▆█ harnesslab');
-    expect(header(plain, 'run')).toBe('  ▂▄▆█ harnesslab · run');
+  it('renders the switch mark then the name', () => {
+    expect(mark(plain)).toBe('━○●━ harnesslab');
+    expect(header(plain, 'run')).toBe('  ━○●━ harnesslab · run');
   });
-  it('colours the bars sky, teal, amber, violet and bolds the name', () => {
+  it('colours the switches sky, teal, muted and bolds the name', () => {
     const s = mark(color);
-    expect(s).toBe(`${color.sky('▂')}${color.teal('▄')}${color.amber('▆')}${color.violet('█')} \x1b[1mharnesslab\x1b[22m`);
+    expect(s).toBe(`${color.sky('━○')}${color.teal('●')}${color.muted('━')} \x1b[1mharnesslab\x1b[22m`);
   });
 });
 

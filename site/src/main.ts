@@ -1,6 +1,7 @@
 import './style.css';
 import { initBench, renderBenchError } from './bench';
 import { initCopyButtons, wrapCommandWords } from './copy';
+import { hideGlance, initGlance } from './glance';
 import { initTerminals } from './terminal';
 import { loadReport } from './types';
 
@@ -17,9 +18,9 @@ initCopyButtons(live);
 initTerminals({ reduced });
 drawBootstrap();
 
-loadReport()
-  .then((d) => initBench(d, live))
-  .catch(renderBenchError);
+const report = loadReport();
+report.then((d) => initBench(d, live)).catch(renderBenchError);
+report.then(initGlance).catch(hideGlance);
 
 /** The bootstrap illustration: a resampling histogram with its middle 95% in sky. Decorative. */
 function drawBootstrap() {

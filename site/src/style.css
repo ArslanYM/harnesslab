@@ -346,6 +346,8 @@ code,
   text-decoration: none;
 }
 .mark {
+  display: block;
+  flex: none;
   width: 20px;
   height: 20px;
 }
@@ -561,6 +563,202 @@ code,
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
+}
+.hero__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+@media (min-width: 1000px) {
+  .hero__top {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+    gap: clamp(40px, 5vw, 72px);
+    align-items: start;
+  }
+  /* the copy column is narrower beside the card: scale the headline to it so lines don't orphan */
+  .hero__top .h1 {
+    font-size: clamp(36px, 3.65vw, 52px);
+  }
+}
+
+/* results at a glance (hero, right column) */
+.glance {
+  overflow: visible;
+  align-self: start;
+  width: 100%;
+  padding: 22px 24px 18px;
+  box-shadow: 0 1px 2px rgba(22, 25, 29, 0.04), 0 18px 40px -24px rgba(22, 25, 29, 0.25);
+}
+@media (min-width: 1000px) {
+  .glance {
+    margin-top: 6px; /* top edge level with the h1 cap height */
+  }
+}
+.glance[hidden] {
+  display: none;
+}
+.glance__title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin-bottom: 10px;
+}
+.glance__rows,
+.glance__axis {
+  --glance-cols: minmax(0, 128px) minmax(0, 1fr) 44px;
+}
+.glance__row {
+  display: grid;
+  grid-template-columns: var(--glance-cols);
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  font-size: 14px;
+  color: var(--body);
+}
+.glance__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glance__track {
+  position: relative;
+  height: 100%;
+}
+/* gridlines: one 1px box per tick (box edges are pixel-snapped, a percentage gradient is not) */
+.glance__grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+/* interval strokes are at least 3:1 on white (WCAG 1.4.11) */
+.glance__ci {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--muted);
+}
+.glance__dot {
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.glance__pct {
+  font-family: var(--mono);
+  font-size: 14px;
+  text-align: right;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.glance__row.is-full .glance__name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.glance__row.is-full .glance__pct {
+  font-weight: 600;
+}
+.glance__row.is-full .glance__dot {
+  background: var(--sky);
+}
+.glance__row.is-full .glance__ci {
+  background: #4a8ff7;
+}
+.glance__row.is-worse .glance__dot {
+  background: var(--fail);
+}
+.glance__row.is-worse .glance__ci {
+  background: #d9655a;
+}
+.glance__row.is-worse .glance__pct {
+  color: #b8362b;
+}
+.glance__row.is-better .glance__dot {
+  background: var(--pass);
+}
+.glance__row.is-better .glance__ci {
+  background: #2ba463;
+}
+.glance__row.is-better .glance__pct {
+  color: #177a45;
+}
+.glance__axis {
+  display: grid;
+  grid-template-columns: var(--glance-cols);
+  gap: 12px;
+  height: 18px;
+  margin-top: 2px;
+}
+.glance__ticks {
+  position: relative;
+}
+.glance__ticks span {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted-text);
+}
+@media (max-width: 520px) {
+  .glance {
+    padding: 18px 18px 16px;
+  }
+  .glance__rows,
+  .glance__axis {
+    --glance-cols: minmax(0, 118px) minmax(0, 1fr) 40px;
+    gap: 10px;
+  }
+  .glance__row {
+    gap: 10px;
+  }
+  .glance__ticks .is-minor {
+    display: none;
+  }
+}
+.glance__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted-text);
+}
+/* footer meta: items wrap whole; each one's '·' sits in a 1em gutter left of it, and the gutter of the
+   first item on every line falls outside the clipped box, so no line starts or ends on a separator */
+.glance__foot p {
+  min-width: 0;
+  overflow: hidden;
+}
+.glance__meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1em;
+}
+.glance__meta > span {
+  white-space: nowrap;
+}
+.glance__meta > span::before {
+  content: '·';
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+.glance__link {
+  font-weight: 500;
+  white-space: nowrap;
 }
 .card--hero {
   margin-top: clamp(36px, 5vw, 56px);
@@ -1270,8 +1468,8 @@ code,
   font-size: 15px;
 }
 .brand--small .mark {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 .footer__meta {
   color: var(--muted-text);

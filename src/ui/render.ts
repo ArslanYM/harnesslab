@@ -7,9 +7,9 @@ export const MAX_WIDTH = 80;
 export const TAGLINE = 'find the harness settings that make a cheap model work';
 
 // ── mark, banner, header ────────────────────────────────────────────────────
-/** The harnesslab mark: four rising bars (sky, teal, amber, violet), then the name in bold default foreground. */
+/** The harnesslab mark: two staggered switches, one on (sky track + hollow knob) and one off (teal knob on a muted track), then the name in bold default foreground. */
 export function mark(t: Theme): string {
-  return `${t.sky('▂')}${t.teal('▄')}${t.amber('▆')}${t.violet('█')} ${t.bold('harnesslab')}`;
+  return `${t.sky('━○')}${t.teal('●')}${t.muted('━')} ${t.bold('harnesslab')}`;
 }
 
 /** The --help banner: mark + version, then the one-line tagline. */
