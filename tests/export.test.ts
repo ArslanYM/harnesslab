@@ -32,4 +32,9 @@ describe('toAiderYaml', () => {
     const y = toAiderYaml({ model: findModel('deepseek-flash-think'), config: findConfig('full'), row, testCmd: 'npm test' });
     expect(y).toMatch(/^#\s+- thinking mode ON/m);
   });
+  it('keeps every line within 80 columns (long notes wrap as comments)', () => {
+    const y = toAiderYaml({ model: findModel('deepseek-flash-think'), config: findConfig('full'), row, testCmd: 'npm test' });
+    for (const l of y.split('\n')) expect([...l].length).toBeLessThanOrEqual(80);
+    expect(y).toMatch(/^#\s+- thinking mode ON/m);
+  });
 });

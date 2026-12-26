@@ -1,0 +1,33 @@
+  [38;2;46;124;246m▂[39m[38;2;14;154;167m▄[39m[38;2;194;120;12m▆[39m[38;2;123;97;217m█[39m [1mharnesslab[22m [38;2;139;148;160mv1.0.0[39m
+  [38;2;139;148;160mfind the harness settings that make a cheap model work[39m
+
+  [38;2;139;148;160musage[39m  npm run harnesslab -- [38;2;46;124;246m<command>[39m [38;2;139;148;160m[options][39m
+
+  [1mrun          [22mone task, one model, one config, with a live step log
+               [38;2;139;148;160m--task <id> [--model <label>] [--config <name>][39m
+               [38;2;139;148;160m[--edit whole|search-replace] [--test-feedback on|off][39m
+               [38;2;139;148;160m[--todo on|off] [--tool-repair on|off] [--max-steps N][39m
+
+  [1mbench        [22mthe matrix: tasks × models × configs × k, budget-guarded
+               [38;2;139;148;160m[--models a,b] [--configs a,b] [--tasks a,b] [--k 3][39m
+               [38;2;139;148;160m[--concurrency 4] [--max-usd 10] [--bench-id <id>] [--dry-run][39m
+               [38;2;139;148;160m[--runs-dir <dir>][39m
+
+  [1mreport       [22mpass@1 with 95% CIs, Δ vs full and $/task; writes
+               [38;2;139;148;160mREPORT.md, report.json and the website data[39m
+               [38;2;139;148;160m[--bench-id <id>] (default: newest) [--runs-dir <dir>][39m
+               [38;2;139;148;160m[--no-write] (print only, write nothing)[39m
+
+  [1mshow         [22mreplay a saved trace as a step log
+               [38;2;139;148;160m<trace.jsonl>[39m
+
+  [1mexport       [22mwrite the winning config for a model as an Aider config
+               [38;2;139;148;160m--format aider [--bench-id <id>] [--model <label>][39m
+               [38;2;139;148;160m[--test-cmd "npm test"] [--out file] [--runs-dir <dir>][39m
+
+  [1mcheck-tasks  [22mverify fixtures: hidden tests fail on repo/, pass on
+               [38;2;139;148;160msolution/   [--only <id>][39m
+
+  [38;2;139;148;160mmodels   [39mdeepseek-flash[38;2;139;148;160m · [39mdeepseek-flash-think[38;2;139;148;160m · [39mdeepseek-v4-pro
+  [38;2;139;148;160mconfigs  [39mfull[38;2;139;148;160m · [39mno-feedback[38;2;139;148;160m · [39mno-todo[38;2;139;148;160m · [39mno-repair[38;2;139;148;160m · [39mwhole-edit[38;2;139;148;160m · [39mbaseline
+
