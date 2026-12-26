@@ -23,3 +23,23 @@ jobs:
       - run: npm test
       - name: Check task fixtures
         run: npm run -s harnesslab -- check-tasks
+      - run: npm run build
+      - name: npm pack smoke test (install the tarball in a temp dir, run it via npx)
+        run: |
+          set -euo pipefail
+          pkgdir="$(mktemp -d)"
+          npm pack --pack-destination "$pkgdir"
+          tarball="$(ls "$pkgdir"/harnesslab-*.tgz)"
+          if tar tzf "$tarball" | grep -E '^package/(runs|site|tests|src|docs)/|\.env$'; then
+            echo "tarball contains files that must not be published" && exit 1
+          fi
+          work="$(mktemp -d)"
+          cd "$work"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$tarball"
+          npx harnesslab --help
+          npx harnesslab check-tasks
+          npx harnesslab bench --dry-run
+          if env -u HARNESSLAB_API_KEY npx harnesslab run --task date-off-by-one; then
+            echo "run without a key should fail" && exit 1
+          fi

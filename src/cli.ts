@@ -1,28 +1,41 @@
 #!/usr/bin/env node
-// harnesslab CLI. Run with:  npm run harnesslab -- <command> [options]
+// harnesslab CLI. Run with:  npx harnesslab <command> [options]   (from a checkout: npm run harnesslab -- <command>)
 import { parseArgs } from 'node:util';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_CONFIGS, MODELS, findConfig, findModel } from '../harnesslab.config.ts';
 import type { HarnessConfig, RunRecord } from './types.ts';
 import { checkTasks, loadTasks } from './tasks/tasks.ts';
 import { runOne } from './runner/run-one.ts';
 import { BudgetError, inMatrix, latestPerCell, readResults, runBench, type BenchMeta } from './runner/bench.ts';
-import { addSandboxDeny, sandboxAvailable } from './util/sandbox.ts';
+import { addSandboxDeny, nodePrefix, sandboxAvailable } from './util/sandbox.ts';
+import { PACKAGE_ROOT } from './util/paths.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
 import { readTrace } from './trace/tracer.ts';
 import { toAiderYaml } from './export/aider.ts';
 import { detectTheme } from './ui/theme.ts';
 import { banner, box, header, progressLine, resultCard, stepLine, switchPills } from './ui/render.ts';
 
-const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const real = (p: string) => { try { return realpathSync(p); } catch { return p; } };
+// The package (a checkout, or node_modules/harnesslab after `npm i`) ships the task fixtures.
+const ROOT = PACKAGE_ROOT;
 const TASKS = join(ROOT, 'tasks');
-addSandboxDeny(ROOT); // the checkout (tasks/, .env) is off-limits to agent commands wherever it lives
+// What the user owns lives where they ran the command: .env (the key) and runs/ (results, traces, reports).
+const WORK = real(process.cwd());
+const RUNS = join(WORK, 'runs');
+const ENV_FILE = join(WORK, '.env');
+// Agent commands may read none of it: not the package (hidden tests, solutions), not the user's folder (.env, runs/).
+addSandboxDeny(ROOT);
 addSandboxDeny(TASKS);
-const RUNS = join(ROOT, 'runs');
-const SITE_REPORT = join(ROOT, 'site', 'public', 'report.json');
+addSandboxDeny(WORK);
+// The website's data file is only written from a checkout, where site/ sits next to the package root.
+const SITE_DIR = join(ROOT, 'site');
+const SITE_REPORT = existsSync(SITE_DIR) ? join(SITE_DIR, 'public', 'report.json') : undefined;
 const VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+// How to call this CLI again, for hints: the bundle is what npx runs; the .ts source runs from a checkout.
+const INVOKE = fileURLToPath(import.meta.url).endsWith('.ts') ? 'npm run harnesslab --' : 'npx harnesslab';
 const t = detectTheme();
 const rel = (p: string) => relative(process.cwd(), p) || '.';
 
@@ -33,7 +46,7 @@ function help(): string {
   const indent = ' '.repeat(13);
   return [
     banner(t, VERSION), '',
-    `  ${t.bold(t.ink('usage'))}  ${f('npm run harnesslab --')} ${t.ink('<command>')} ${f('[options]')}`, '',
+    `  ${t.bold(t.ink('usage'))}  ${f(INVOKE)} ${t.ink('<command>')} ${f('[options]')}`, '',
     `  ${c('run')}${d('one task, one model, one harness config, with a live step log')}`,
     `  ${indent}${f('--task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]')}`,
     `  ${indent}${f('[--test-feedback on|off] [--todo on|off] [--tool-repair on|off] [--max-steps N]')}`,
@@ -54,17 +67,28 @@ function help(): string {
 }
 
 /**
- * The key is read from .env by this process only. It is never put into any environment (no `--env-file`,
- * no process.env), so no subprocess and no `ps -E` can see it. An exported HARNESSLAB_API_KEY also works.
+ * The key comes from ./.env in the current folder, or else from an exported HARNESSLAB_API_KEY. It is read by
+ * this process only and never put into any environment (no `--env-file`, no process.env), and tool subprocesses
+ * get an allowlisted env (safeEnv), so no agent command and no `ps -E` inside the sandbox can see it.
  */
 function apiKey(): string {
-  let k = process.env.HARNESSLAB_API_KEY;
-  const envFile = join(ROOT, '.env');
-  if (!k && existsSync(envFile)) {
-    const line = readFileSync(envFile, 'utf8').split('\n').find(l => /^\s*HARNESSLAB_API_KEY\s*=/.test(l));
-    k = line?.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+  let k: string | undefined;
+  if (existsSync(ENV_FILE)) {
+    const line = readFileSync(ENV_FILE, 'utf8').split('\n').find(l => /^\s*HARNESSLAB_API_KEY\s*=/.test(l));
+    k = line?.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
   }
-  if (!k) { console.error(t.fail('HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).')); process.exit(2); }
+  k ??= process.env.HARNESSLAB_API_KEY?.trim() || undefined;
+  if (!k) {
+    console.error([
+      '',
+      `  ${t.fail('no API key found.')} ${t.ash('Nothing was called and nothing was spent.')}`,
+      `  ${t.ash('Give harnesslab a key for an OpenAI-compatible endpoint (DeepSeek by default) in one of two ways:')}`,
+      `    ${t.ink('export HARNESSLAB_API_KEY=sk-...')}`,
+      `    ${t.ink('echo HARNESSLAB_API_KEY=sk-... > .env')}   ${t.ash(`(a .env in the folder you run from: ${WORK})`)}`,
+      '',
+    ].join('\n'));
+    process.exit(2);
+  }
   return k;
 }
 
@@ -108,12 +132,24 @@ function stepPrinter(): (e: Record<string, unknown>) => void {
  * .env and the hidden tests, and reach the network. Refuse unless the user opts in explicitly.
  */
 function requireSandbox(): void {
+  requireSafeWorkDir();
   if (sandboxAvailable() || process.env.HARNESSLAB_NO_SANDBOX === '1') return;
   throw new Error(
     'no OS sandbox on this platform (harnesslab uses macOS sandbox-exec). Without it, the agent\'s shell commands run as you, ' +
     'with access to your home folder, .env, the network and the hidden tests. Set HARNESSLAB_NO_SANDBOX=1 to run anyway ' +
     '(ideally inside a container or VM); results are then not trustworthy.',
   );
+}
+
+const within = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
+/**
+ * The folder harnesslab runs from is denied to agent commands. If that folder contains the temp dir (where run
+ * directories live) or the node install, denying it would break every command. Running from /, /private or /usr
+ * makes no sense anyway, so refuse with a clear message.
+ */
+function requireSafeWorkDir(): void {
+  const clash = [real(tmpdir()), nodePrefix()].find(p => within(p, WORK));
+  if (clash) throw new Error(`run harnesslab from a project folder, not ${WORK} (it contains ${clash}, which agent commands need).`);
 }
 
 // ── run ─────────────────────────────────────────────────────────────────────
@@ -141,16 +177,17 @@ async function cmdRun(argv: string[]): Promise<void> {
   };
   const model = findModel(values.model!);
   requireSandbox();
+  const key = apiKey(); // fail fast, before anything is printed or called
   printRunHeader('run', task.id, task.category, model.label, config);
 
   const tracesDir = join(RUNS, 'adhoc', 'traces');
   const rec = await runOne({
-    task, model, config, apiKey: apiKey(), benchId: 'adhoc', trial: Date.now() % 100000,
+    task, model, config, apiKey: key, benchId: 'adhoc', trial: Date.now() % 100000,
     tracesDir, tasksRoot: TASKS, onEvent: stepPrinter(),
   });
   console.log('\n' + resultCard(t, rec));
   const trace = join(tracesDir, `${rec.runId}.jsonl`);
-  console.log(`\n  ${t.ash('replay')}  ${t.ink(`npm run harnesslab -- show ${rel(trace)}`)}\n`);
+  console.log(`\n  ${t.ash('replay')}  ${t.ink(`${INVOKE} show ${rel(trace)}`)}\n`);
 }
 
 // ── check-tasks ─────────────────────────────────────────────────────────────
@@ -191,6 +228,7 @@ async function cmdBench(argv: string[]): Promise<void> {
   if (!SAFE_ID.test(benchId)) throw new Error('--bench-id may use letters, digits, ".", "_" and "-" only');
   const dryRun = values['dry-run']!;
   if (!dryRun) requireSandbox();
+  const key = dryRun ? '' : apiKey(); // fail fast, before the plan is printed
 
   console.log('\n' + header(t, dryRun ? 'bench · dry run' : 'bench') + '\n');
   const live = process.stdout.isTTY;
@@ -200,7 +238,7 @@ async function cmdBench(argv: string[]): Promise<void> {
   try {
     const records = await runBench({
       benchId, runsDir: RUNS, tasks, models, configs, k, concurrency, maxUsd, dryRun,
-      apiKey: dryRun ? '' : apiKey(), tasksRoot: TASKS,
+      apiKey: key, tasksRoot: TASKS,
       onPlan: p => {
         const over = p.todo > 0 && p.spentUsd + p.estimateUsd > maxUsd;
         planOverBudget = over;
@@ -273,13 +311,15 @@ function writeReport(benchId: string): void {
   const dir = join(RUNS, benchId);
   writeFileSync(join(dir, 'REPORT.md'), `# harnesslab report: ${benchId}\n\n${renderMarkdown(data)}`);
   writeFileSync(join(dir, 'report.json'), JSON.stringify(data, null, 2));
-  mkdirSync(join(ROOT, 'site', 'public'), { recursive: true });
-  writeFileSync(SITE_REPORT, JSON.stringify(data, null, 2));
+  if (SITE_REPORT) {
+    mkdirSync(join(SITE_DIR, 'public'), { recursive: true });
+    writeFileSync(SITE_REPORT, JSON.stringify(data, null, 2));
+  }
   console.log('\n' + header(t, `report · ${benchId}`));
   console.log(renderTerminal(t, data));
   const contaminated = data.rows.reduce((s, r) => s + r.contaminated, 0);
   if (contaminated) console.log(`\n  ${t.fail(`⚠ ${contaminated} run(s) touched hidden tests or solutions and were graded as failures.`)}`);
-  console.log(`\n  ${t.ash('wrote')} ${t.dust(rel(join(dir, 'REPORT.md')))} ${t.ash('·')} ${t.dust(rel(join(dir, 'report.json')))} ${t.ash('·')} ${t.dust(rel(SITE_REPORT))}\n`);
+  console.log(`\n  ${t.ash('wrote')} ${t.dust(rel(join(dir, 'REPORT.md')))} ${t.ash('·')} ${t.dust(rel(join(dir, 'report.json')))}${SITE_REPORT ? ` ${t.ash('·')} ${t.dust(rel(SITE_REPORT))}` : ''}\n`);
 }
 
 async function cmdReport(argv: string[]): Promise<void> {
@@ -346,6 +386,7 @@ async function main(): Promise<void> {
   await fn(rest);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// npx runs node_modules/.bin/harnesslab, a symlink to dist/cli.js: compare real paths, not the link.
+if (process.argv[1] && real(resolve(process.argv[1])) === real(fileURLToPath(import.meta.url))) {
   main().catch(e => { console.error(`\n  ${t.fail('error:')} ${(e as Error).message}\n`); process.exitCode = 1; });
 }

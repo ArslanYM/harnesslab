@@ -1,8 +1,8 @@
 {
   "name": "harnesslab",
-  "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A from-scratch coding agent that profiles which harness settings make cheap models work",
+  "license": "MIT",
   "author": "Arsalan Malik",
   "homepage": "https://arslanym.github.io/harnesslab/",
   "repository": {
@@ -11,14 +11,6 @@
   },
   "bugs": {
     "url": "https://github.com/ArslanYM/harnesslab/issues"
-  },
-  "engines": {
-    "node": ">=22.12"
-  },
-  "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "harnesslab": "tsx src/cli.ts"
   },
   "keywords": [
     "coding-agent",
@@ -29,14 +21,33 @@
     "evals"
   ],
   "type": "module",
+  "bin": {
+    "harnesslab": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "tasks",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "harnesslab": "tsx src/cli.ts",
+    "build": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=esm --external:openai --outfile=dist/cli.js --log-level=warning && chmod +x dist/cli.js",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
   "dependencies": {
     "openai": "^7.82.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  },
-  "private": true
+  }
 }

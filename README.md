@@ -8,7 +8,7 @@ A coding agent is two things: the **model** and the **harness** around it (the t
 
 harnesslab is a small coding agent written from scratch in TypeScript, plus a lab around it. It runs the same model on hidden-test tasks under different harness configs, then reports which switches help, with confidence intervals instead of single-run percentages.
 
-> **Status: v1.0.** Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. v1 ships the tool; it does not ship published benchmark results yet. Run the bench on your own key to get yours.
+> **Status: v1.1.** Install-free with `npx harnesslab`. Everything works end to end and is tested: agent, sandbox, grading, bench, statistics, report, export and website. v1 ships the tool; it does not ship published benchmark results yet. Run the bench on your own key to get yours.
 
 ---
 
@@ -31,21 +31,35 @@ The default bench runs six configs: `full` (everything on), one config per switc
 
 ## Quickstart
 
-Needs macOS (for the sandbox), Node 22.12+ and an API key for an OpenAI-compatible endpoint (DeepSeek by default).
+Needs macOS (for the sandbox), Node 22.12+ and an API key for an OpenAI-compatible endpoint (DeepSeek by default). Nothing to clone: run it with `npx` from any project folder.
+
+```bash
+export HARNESSLAB_API_KEY=sk-...          # or put HARNESSLAB_API_KEY=sk-... in a .env in the current folder
+
+npx harnesslab --help
+npx harnesslab run --task date-off-by-one  # one run with a live step log, about half a cent
+npx harnesslab bench --dry-run             # plan and cost estimate; calls nothing
+npx harnesslab bench --k 3 --max-usd 15    # the matrix; writes ./runs/<bench-id>/
+npx harnesslab report                      # REPORT.md and report.json for the newest bench
+npx harnesslab export --format aider --out .aider.conf.yml
+npx harnesslab show runs/<bench-id>/traces/<run>.jsonl
+npx harnesslab check-tasks                 # every fixture: hidden tests fail on repo/, pass on solution/
+```
+
+The task fixtures ship inside the package. Everything harnesslab writes (`runs/`: results, traces, reports) goes into the folder you run it from, and that folder is where it looks for `.env`. The key in `./.env` wins over an exported `HARNESSLAB_API_KEY`. If neither is set, `run` and `bench` stop before calling anything.
+
+### From source
+
+For contributors. The same commands run from the TypeScript source through `npm run harnesslab --`:
 
 ```bash
 git clone https://github.com/ArslanYM/harnesslab.git && cd harnesslab
 npm install
 cp .env.example .env              # then put your key in HARNESSLAB_API_KEY
 
-npm run harnesslab -- --help
-npm run harnesslab -- check-tasks                 # every fixture: hidden tests fail on repo/, pass on solution/
-npm run harnesslab -- run --task date-off-by-one  # one run with a live step log
-npm run harnesslab -- bench --dry-run             # plan and cost estimate; calls nothing
-npm run harnesslab -- bench --k 3 --max-usd 15    # the matrix; writes runs/<bench-id>/
-npm run harnesslab -- report                      # REPORT.md, report.json, and the website data
-npm run harnesslab -- export --format aider --out .aider.conf.yml
-npm run harnesslab -- show runs/<bench-id>/traces/<run>.jsonl
+npm run harnesslab -- check-tasks
+npm run harnesslab -- run --task date-off-by-one
+npm run harnesslab -- report      # in a checkout, this also writes the website data (site/public/report.json)
 ```
 
 `bench --dry-run` prints the plan before anything is spent:
@@ -94,7 +108,7 @@ With 48 tasks, single-run percentages mislead, so the report uses:
 
 - **The agent runs shell commands on your machine, so on macOS every command is sandboxed by the OS.** Each command the agent (or its code, or the tests) runs is wrapped in `sandbox-exec` with a profile that:
   - blocks the network
-  - blocks your home directory and the harnesslab checkout wherever it lives (`tasks/`, `.env`, `~/.ssh`)
+  - blocks your home directory, the harnesslab package or checkout wherever it lives (`tasks/`, with the hidden tests and solutions), and the folder you ran harnesslab from (`.env`, `runs/`)
   - blocks every other harnesslab run or grading directory
   - blocks **all writes outside the command's own directory**, and reading what others left in `/tmp` or the system tmpdir, so one trial (or agent code running during grading) has nowhere to stash hidden tests for another; each command gets a private `TMPDIR` inside its run directory
   - blocks inspecting other processes, the clipboard, and driving other apps (`osascript`, `open`, Apple Events)
@@ -103,7 +117,7 @@ With 48 tasks, single-run percentages mislead, so the report uses:
 - **No process outlives its command.** The whole process group is killed when a command ends. Daemons that escaped the group with `setsid` are also killed, found by a per-command marker in their environment or a working directory inside the run. A process that both scrubs its environment and leaves the run directory could survive. It would still be sandboxed, with no writes and no network. Full containment needs a container.
 - File tools refuse anything that isn't a regular file (a FIFO would otherwise block the harness), plus symlink escapes. There are also output caps and a denylist as a first line of defence.
 - **Linux and Windows have no sandbox yet.** Both `run` and `bench` refuse to start without one unless you set `HARNESSLAB_NO_SANDBOX=1`. If you do, the agent's commands run as you: they can read your home folder, `.env` and the hidden tests, and reach the network. Only do that inside a container or VM. Container isolation is planned.
-- The API key is read from `.env` by the CLI process only. It is never placed in any environment, so tool subprocesses can't see it.
+- The API key is read from `./.env` (or an exported `HARNESSLAB_API_KEY`) by the CLI process only. It is never placed in any environment, and tool subprocesses get an allowlisted environment without it, so agent commands can't see it.
 - Grading requires the exact number of passing hidden tests recorded for each task, so a module that calls `process.exit(0)` doesn't pass. An agent that deliberately monkey-patches `assert` could still fool the grader. Traces make that visible, but it isn't detected automatically.
 - The tasks are small JavaScript repos. They show which harness features help a model on contained tasks; they are not SWE-bench.
 - 48 tasks still give wide intervals. The report says so instead of hiding it.
@@ -122,9 +136,7 @@ harnesslab doesn't claim the idea is new. The research below measures harness ef
 
 ## How this was built
 
-harnesslab was designed by its author and built with [Claude Code](https://claude.com/claude-code), test-first, with two rounds of adversarial review: fresh reviewers tried to break the sandbox, the grader and the budget guard, and every confirmed finding was fixed with a test. The concepts behind each piece are written up as short guides in [`docs/guides/`](docs/guides/README.md).
-
-The design spec, the plan and the decision log are in the repo: `docs/superpowers/` and [`DECISIONS.md`](DECISIONS.md).
+harnesslab was designed and built by its author, test-first, with two rounds of adversarial security review: fresh reviewers tried to break the sandbox, the grader and the budget guard, and every confirmed finding was fixed with a test. The concepts behind each piece are written up as short guides in [`docs/guides/`](docs/guides/README.md), and the decision log is in [`DECISIONS.md`](DECISIONS.md).
 
 ## Layout
 
@@ -137,6 +149,7 @@ src/
   ui/           terminal theme and renderers (truecolor / 256 / plain, NO_COLOR aware)
   trace/        JSONL tracer with secret redaction
   tasks/        loading, run dirs, grading, fixture checks
+  util/         sandbox, command runner, package paths
 tasks/          48 fixtures: repo/ hidden/ solution/ task.json
 site/           the website (Vite + TypeScript, no framework): run replay + interactive bench
 tests/          vitest
@@ -147,8 +160,13 @@ tests/          vitest
 ```bash
 npm test            # vitest
 npm run typecheck   # tsc --noEmit
+npm run build       # bundle src/cli.ts into dist/cli.js (what `npx harnesslab` runs)
 cd site && npm install && npm run dev   # the website
 ```
+
+### Publishing
+
+The npm package is the esbuild bundle (`dist/cli.js`, with `openai` as its only runtime dependency) plus `tasks/`, `README.md` and `LICENSE`. `npm publish` runs `prepublishOnly` first, which typechecks, runs the tests and rebuilds `dist/`, so a red build can't be published. Check the contents with `npm pack --dry-run` before publishing.
 
 ## License
 

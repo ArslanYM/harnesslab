@@ -3,7 +3,8 @@
 // A text denylist can't stop `cd ../../..`, symlinks or quote-splitting. The kernel can. On macOS we wrap
 // commands in `sandbox-exec` with a profile that:
 //   - denies network access
-//   - denies reading/writing your home directory and the harnesslab checkout (tasks/, .env, ~/.ssh, …)
+//   - denies reading/writing your home directory, the harnesslab package (tasks/) and, via addSandboxDeny, the
+//     directory harnesslab was started from (.env, runs/)
 //   - denies other harnesslab run/grade directories (no peeking at another trial or at hidden tests)
 //   - denies ALL writes, and reading the contents of /tmp and the system tmpdir: no shared space where one
 //     trial (or agent code running during grading) could leave something for another to find
@@ -15,8 +16,8 @@
 // Elsewhere (Linux), there's no sandbox yet: callers get `available: false` and must warn.
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+import { PACKAGE_ROOT } from './paths.ts';
 
 const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
 
@@ -32,8 +33,8 @@ const lit = (p: string) => {
 };
 const reEscape = (p: string) => p.replace(/[.*+?^${}()|[\]\\/#"]/g, '\\$&');
 
-/** The harnesslab checkout this code runs from: holds tasks/ (hidden tests, solutions) and .env. */
-const REPO_ROOT = real(resolve(fileURLToPath(new URL('../..', import.meta.url))));
+/** The harnesslab checkout or installed package this code runs from: holds tasks/ (hidden tests, solutions). */
+const REPO_ROOT = PACKAGE_ROOT;
 const extraDenies = new Set<string>();
 
 /** Deny another directory to every sandboxed command (e.g. a tasks dir outside the checkout). */
@@ -42,7 +43,7 @@ export function addSandboxDeny(dir: string): void {
 }
 
 /** The node install prefix (…/bin/node → …), so `node` and its libs stay readable even under $HOME (nvm). */
-function nodePrefix(): string {
+export function nodePrefix(): string {
   return dirname(dirname(real(process.execPath)));
 }
 
@@ -51,7 +52,7 @@ const BLOCKED_EXECS = ['/usr/bin/osascript', '/usr/bin/open', '/usr/bin/pbcopy',
 
 export function sandboxProfile(workDir: string): string {
   const tmp = real(tmpdir());
-  const denied = [real(homedir()), REPO_ROOT, ...extraDenies];
+  const denied = [...new Set([real(homedir()), REPO_ROOT, ...extraDenies])];
   return [
     '(version 1)',
     '(allow default)',

@@ -8,3 +8,7 @@ runs/
 site/dist/
 .superpowers/
 site/.vite/
+
+# Local working notes, kept on disk but not tracked
+CLAUDE.md
+docs/superpowers/

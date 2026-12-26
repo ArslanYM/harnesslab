@@ -42,3 +42,6 @@ Calibration on the 24 new tasks (deepseek-flash, `full`, k=2, 48 runs, $0.83):
 
 ## D5 · Launch v1 before the first full bench (2026-12-26)
 The author chose to ship v1 as a tool first. The README and website say plainly that no benchmark results are published yet; the website's bench section shows clearly labelled sample numbers, and its hero replays a real, passing run. The next step is a `full` vs `baseline` gate on the discriminating tasks, then the full bench.
+
+## D6 · npm package: fixtures from the package, user data from the working folder (2026-12-26)
+v1.1 ships as `npx harnesslab`: one esbuild bundle (`dist/cli.js`, `openai` external) plus `tasks/`. The task fixtures are read from the package (found by walking up to the `package.json` named `harnesslab`, so the same code works from `src/` and `dist/`). Everything the user owns, `.env` and `runs/`, lives in the current working directory; `./.env` wins over an exported `HARNESSLAB_API_KEY`. The sandbox denies both the package and the working folder to agent commands, and `run`/`bench` refuse to start from a folder that contains the temp dir or the node install (such as `/`), because denying it would break every command. The website's `report.json` is only written from a checkout, where `site/` exists.
