@@ -1,0 +1,1 @@
+{ "name": "rollup", "type": "module", "private": true, "bin": { "rollup": "src/main.js" } }
