@@ -28,42 +28,6 @@ export interface ReportData {
   perTask: Record<string, Record<string, number>>;
 }
 
-export interface ReplayCall {
-  name: string;
-  args: string;
-  result: string;
-  isError: boolean;
-  diff?: { old: string; new: string };
-}
-export interface ReplayStep {
-  step: number;
-  latencyMs: number;
-  prompt: number;
-  cached: number;
-  completion: number;
-  usd: number;
-  say: string;
-  calls: ReplayCall[];
-  feedback: { pass: number | null; fail: number | null } | null;
-}
-export interface ReplayData {
-  task: string;
-  model: string;
-  config: { name: string; maxSteps: number };
-  taskPrompt: string;
-  steps: ReplayStep[];
-  end: {
-    passed: boolean;
-    stopReason: string;
-    steps: number;
-    usd: number;
-    wallMs: number;
-    tokens: number;
-    hiddenPassed: string[];
-    hiddenFailed: string[];
-  };
-}
-
 /** Display order for models; unknown models are appended in report order. */
 export const MODEL_ORDER = ['deepseek-flash', 'deepseek-flash-think', 'deepseek-v4-pro'];
 export const MODEL_LABEL: Record<string, string> = {
@@ -87,7 +51,6 @@ async function getJson<T>(file: string): Promise<T> {
   return (await res.json()) as T;
 }
 export const loadReport = () => getJson<ReportData>('report.json');
-export const loadReplay = () => getJson<ReplayData>('replay.json');
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** Whole percentage points with a true minus sign. */

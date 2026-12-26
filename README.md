@@ -151,7 +151,7 @@ src/
   tasks/        loading, run dirs, grading, fixture checks
   util/         sandbox, command runner, package paths
 tasks/          48 fixtures: repo/ hidden/ solution/ task.json
-site/           the website (Vite + TypeScript, no framework): run replay + interactive bench
+site/           the website (Vite + TypeScript, no framework): real CLI captures + interactive bench
 tests/          vitest
 ```
 

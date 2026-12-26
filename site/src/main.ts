@@ -1,26 +1,38 @@
 import './style.css';
 import { initBench, renderBenchError } from './bench';
-import { initCopyButtons } from './copy';
-import { initReplay } from './replay';
-import { loadReplay, loadReport } from './types';
+import { initCopyButtons, wrapCommandWords } from './copy';
+import { initTerminals } from './terminal';
+import { loadReport } from './types';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const live = document.querySelector<HTMLElement>('[data-live]');
 
 const nav = document.querySelector<HTMLElement>('[data-nav]');
-const onScroll = () => nav?.classList.toggle('is-solid', window.scrollY > 16);
+const onScroll = () => nav?.classList.toggle('is-scrolled', window.scrollY > 8);
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
+wrapCommandWords();
 initCopyButtons(live);
-
-loadReplay()
-  .then((d) => initReplay(d, { reduced, live }))
-  .catch((err) => {
-    const log = document.querySelector('[data-p-log]');
-    if (log) log.innerHTML = `<li class="ev ev--empty">The replay could not load (${String(err)}).</li>`;
-  });
+initTerminals({ reduced });
+drawBootstrap();
 
 loadReport()
   .then((d) => initBench(d, live))
   .catch(renderBenchError);
+
+/** The bootstrap illustration: a resampling histogram with its middle 95% in sky. Decorative. */
+function drawBootstrap() {
+  const g = document.querySelector<SVGGElement>('[data-boot]');
+  if (!g) return;
+  const n = 25;
+  const bars: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const z = (i - (n - 1) / 2) / 4.6;
+    const h = 4 + 70 * Math.exp(-z * z);
+    const x = 20 + i * 8;
+    const inside = i >= 5 && i <= n - 6;
+    bars.push(`<rect x="${x + 1}" y="${92 - h}" width="6" height="${h}" rx="2" class="${inside ? 'ill-boot__in' : 'ill-boot__out'}"/>`);
+  }
+  g.innerHTML = bars.join('');
+}
