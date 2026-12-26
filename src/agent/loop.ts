@@ -1,30 +1,16 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// AUTHOR TASK 7: THE AGENT LOOP. You write this. It's about 50–60 lines, and
-// it's the heart of every coding agent (Claude Code, Cursor, Codex…).
-//
-// Run after each STEP:   npx vitest run tests/loop.test.ts
-// Test names say which STEP they check.
-//
-// The whole idea, in one picture:
+// The agent loop: the heart of every coding agent (Claude Code, Cursor, Codex…).
+// Guide: docs/guides/01-the-agent-loop.md
 //
 //   messages = [system, user(task)]
 //   repeat up to maxSteps:
 //       reply = model.chat(messages, tools)
-//       add reply to messages
-//       no tool calls? → stop
+//       no tool calls?            → stop ("no_tool_call")
+//       add the reply to messages EXACTLY as received
 //       run each tool call, add each result to messages
-//       finish called? → stop
-//       files changed? (and feedback on) → add test results to messages
-//
-// async/await refresher:
-//   const reply = await model.chat({...});   // wait for the promise to finish
-//   for (const call of reply.toolCalls) { const r = await something(call); }
-//   A function marked `async` always returns a Promise.
-//
-// Everything you need is imported below. You shouldn't need anything else.
-// ─────────────────────────────────────────────────────────────────────────────
+//       files changed + feedback? → add visible test results to messages
+//       finish called?            → stop ("finish")
 
-import type { AgentMessage, HarnessConfig, Hooks, ModelClient, RunOutcome, StopReason, TaskSpec, Tool, ToolContext, Usage } from '../types.ts';
+import type { AgentMessage, HarnessConfig, Hooks, ModelClient, ModelResponse, RunOutcome, StopReason, TaskSpec, Tool, ToolContext, Usage } from '../types.ts';
 import type { Tracer } from '../trace/tracer.ts';
 import { executeToolCall } from './execute.ts';
 import { buildSystemPrompt } from './prompt.ts';
@@ -45,64 +31,70 @@ export interface RunAgentOptions {
   tasksRoot?: string;
 }
 
+const EDIT_TOOLS = new Set(['edit_file', 'write_file']);
+
 export async function runAgent(opts: RunAgentOptions): Promise<RunOutcome> {
   const { task, runDir, config, model, tools, tracer } = opts;
   const hooks = opts.hooks ?? {};
   const ctx: ToolContext = { runDir, tasksRoot: opts.tasksRoot ?? '', todo: [] };
 
-  // STEP 1: build the starting conversation as AgentMessage[].
-  //   Each item is { source, message }, e.g.
-  //     { source: 'system', message: { role: 'system', content: buildSystemPrompt(config, task) } }
-  //     { source: 'user',   message: { role: 'user',   content: task.prompt } }
-  //   We keep `source` for traces (and for Day 3's security work), but the API must
-  //   NOT see it. That's why the message sits inside, not alongside.
+  // Each message carries a `source` (who wrote it) for traces. The API only ever sees `.message`.
+  const messages: AgentMessage[] = [
+    { source: 'system', message: { role: 'system', content: buildSystemPrompt(config, task) } },
+    { source: 'user', message: { role: 'user', content: task.prompt } },
+  ];
 
-  // Running totals you'll return at the end:
   const usage: Usage = { promptTokens: 0, cachedPromptTokens: 0, completionTokens: 0 };
-  let editsViaTool = 0;
-  let editsViaBash = 0;
-  let steps = 0;
+  let steps = 0, editsViaTool = 0, editsViaBash = 0;
   let stopReason: StopReason = 'max_steps';
 
-  // STEP 2: loop while steps < config.maxSteps. Increment `steps` at the top of each turn.
-  //   Leaving the loop without stopping early means stopReason stays 'max_steps'.
+  while (steps < config.maxSteps) {
+    steps++;
 
-    // STEP 3: ask the model.
-    //   a) let the hook adjust the history first (if there is one):
-    //        const history = hooks.beforeModelCall ? hooks.beforeModelCall(messages) : messages;
-    //   b) strip `source` → plain API messages:  history.map(m => m.message)
-    //   c) call it inside try/catch:
-    //        const reply = await model.chat({ messages: ..., tools: tools.map(t => t.definition), temperature: opts.temperature });
-    //      If it throws: stopReason = 'error' and break.
-    //   d) add reply.usage into `usage` (all three numbers).
-    //   e) tracer.event('model_call', { step: steps, usage: reply.usage, latencyMs: reply.latencyMs, content: reply.content, toolCalls: reply.toolCalls });
-    //   If reply.toolCalls is empty → stopReason = 'no_tool_call' and break.
+    // 1. Ask the model. A hook may rewrite what it sees (Day 3's security work), never our own record.
+    const visible = hooks.beforeModelCall ? hooks.beforeModelCall(messages) : messages;
+    let reply: ModelResponse;
+    try {
+      reply = await model.chat({ messages: visible.map(m => m.message), tools: tools.map(t => t.definition), temperature: opts.temperature });
+    } catch {
+      stopReason = 'error'; // retries already happened inside the client; this is an infrastructure failure
+      break;
+    }
+    usage.promptTokens += reply.usage.promptTokens;
+    usage.cachedPromptTokens += reply.usage.cachedPromptTokens;
+    usage.completionTokens += reply.usage.completionTokens;
+    tracer.event('model_call', { step: steps, usage: reply.usage, latencyMs: reply.latencyMs, content: reply.content, toolCalls: reply.toolCalls });
 
-    // STEP 4: add the assistant's reply to the conversation EXACTLY as received.
-    //   Push { source: 'harness', message: reply.assistantMessage }.
-    //   (Our Source type has no 'assistant'. 'harness' means "part of the loop's own bookkeeping".)
-    //   (assistantMessage already contains tool_calls and reasoning_content.)
+    // 2. No tool calls means the model is done talking (or gave up).
+    if (reply.toolCalls.length === 0) { stopReason = 'no_tool_call'; break; }
 
-    // STEP 5: before running tools, take a snapshot:  const before = await snapshotDir(runDir);
-    //   Then for EACH call in reply.toolCalls (in order):
-    //     const result = await executeToolCall(call, tools, ctx, hooks, tracer, { toolRepair: config.toolRepair });
-    //     push { source: `tool:${call.name}`, message: { role: 'tool', tool_call_id: call.id, content: result.content } }
-    //     remember if result.finished was set (don't break yet: every call needs its tool message).
+    // 3. Keep the reply exactly as received: DeepSeek needs its reasoning_content echoed back.
+    messages.push({ source: 'harness', message: reply.assistantMessage });
 
-    // STEP 6: if any call finished → stopReason = 'finish' and break.
-    //   (Check after STEP 7 if you prefer. Either passes the tests. Think about which is better.)
+    // 4. Run every tool call. Each result is tied to its request by tool_call_id.
+    const before = await snapshotDir(runDir);
+    let finished = false;
+    for (const call of reply.toolCalls) {
+      const result = await executeToolCall(call, tools, ctx, hooks, tracer, { toolRepair: config.toolRepair });
+      messages.push({ source: `tool:${call.name}`, message: { role: 'tool', tool_call_id: call.id, content: result.content } });
+      if (result.finished) finished = true;
+    }
 
-    // STEP 7: did this step change any files?
-    //     const after = await snapshotDir(runDir);
-    //     if (changedFiles(before, after).length > 0) { ... }
-    //   If yes:
-    //     - if any call this step was edit_file or write_file → editsViaTool++, otherwise editsViaBash++
-    //     - if config.testFeedback is on:
-    //         const output = await opts.runVisibleTests();
-    //         push { source: 'harness', message: { role: 'user', content: 'Test results after your edit:\n' + output } }
-    //         tracer.event('feedback', { step: steps, output });
+    // 5. Did this step change files? Count how (edit tool vs. bash), and give test feedback if it's on.
+    const after = await snapshotDir(runDir);
+    if (changedFiles(before, after).length > 0) {
+      if (reply.toolCalls.some(c => EDIT_TOOLS.has(c.name))) editsViaTool++;
+      else editsViaBash++;
+      if (config.testFeedback && !finished) {
+        const output = await opts.runVisibleTests();
+        messages.push({ source: 'harness', message: { role: 'user', content: `Test results after your edit:\n${output}` } });
+        tracer.event('feedback', { step: steps, output });
+      }
+    }
 
-  // (end of loop)
+    // 6. Finish comes last, so the step's tool results are recorded before we stop.
+    if (finished) { stopReason = 'finish'; break; }
+  }
 
   return { stopReason, steps, usage, editsViaTool, editsViaBash };
 }

@@ -1,29 +1,19 @@
 // Statistics for small benchmarks. The whole point: honest uncertainty with only ~24 tasks.
 import type { Interval } from '../types.ts';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AUTHOR TASK 10: wilson(). You write this one. ~8 lines.
-//
-// The Wilson score interval: a 95% confidence interval for a success rate,
-// given `successes` out of `n` trials. Better than "p ± 1.96·sqrt(p(1-p)/n)"
-// because it never goes below 0 or above 1, and it behaves well at p = 0 or 1.
-//
-//   p      = successes / n
-//   z      = 1.96                       (95%)
-//   denom  = 1 + z²/n
-//   centre = (p + z²/(2n)) / denom
-//   half   = z · sqrt( p(1-p)/n + z²/(4n²) ) / denom
-//   interval = [centre − half, centre + half]
-//
-// STEP 1: if n === 0, return { mean: 0, lo: 0, hi: 1 } (we know nothing).
-// STEP 2: compute p, denom, centre, half (Math.sqrt, z * z).
-// STEP 3: return { mean: p, lo: centre - half, hi: centre + half }.
-//         Clamp lo to ≥ 0 and hi to ≤ 1 (Math.max / Math.min) for float safety.
-// Run:  npx vitest run tests/stats.test.ts
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * Wilson score interval: a 95% confidence interval for a pass rate (successes out of n).
+ * Unlike "p ± 1.96·sqrt(p(1−p)/n)" it never leaves [0, 1] and stays sensible at 0/n and n/n.
+ * Guide: docs/guides/03-confidence-intervals.md
+ */
 export function wilson(successes: number, n: number, z = 1.96): Interval {
-  void successes; void n; void z;
-  throw new Error('not implemented yet: AUTHOR Task 10');
+  if (n === 0) return { mean: 0, lo: 0, hi: 1 }; // no data: anything is possible
+  const p = successes / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const centre = (p + z2 / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / denom;
+  return { mean: p, lo: Math.max(0, centre - half), hi: Math.min(1, centre + half) };
 }
 
 /** mulberry32: a tiny seeded PRNG, so bootstrap results are reproducible. */
