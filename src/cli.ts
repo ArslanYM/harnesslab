@@ -396,6 +396,7 @@ const COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
   if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') { console.log(help() + '\n'); return; }
+  if (cmd === '--version' || cmd === '-v' || cmd === 'version') { console.log(VERSION); return; }
   const fn = COMMANDS[cmd];
   if (!fn) { console.error(`\n  ${t.bold(t.fail('error:'))} unknown command "${cmd}"\n\n${help()}\n`); process.exitCode = 2; return; }
   if (rest.includes('--help') || rest.includes('-h')) { console.log(help() + '\n'); return; }
