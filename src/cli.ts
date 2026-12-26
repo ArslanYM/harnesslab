@@ -13,43 +13,50 @@ import { addSandboxDeny, sandboxAvailable } from './util/sandbox.ts';
 import { bestConfig, buildReport, renderMarkdown, renderTerminal } from './report/report.ts';
 import { readTrace } from './trace/tracer.ts';
 import { toAiderYaml } from './export/aider.ts';
-import { detectTheme } from './ui/theme.ts';
-import { banner, box, header, progressLine, resultCard, stepLine, switchPills } from './ui/render.ts';
+import { detectTheme, visibleWidth } from './ui/theme.ts';
+import { banner, box, fitTo, header, label as labelFor, progressLine, resultCard, sep as sepFor, stepLine, switchPills } from './ui/render.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TASKS = join(ROOT, 'tasks');
 addSandboxDeny(ROOT); // the checkout (tasks/, .env) is off-limits to agent commands wherever it lives
 addSandboxDeny(TASKS);
-const RUNS = join(ROOT, 'runs');
+let RUNS = join(ROOT, 'runs');
+/** --runs-dir: read benches from another folder (e.g. a checkout's runs/, read-only with report --no-write). */
+const useRunsDir = (dir: string | undefined) => { if (dir) RUNS = resolve(dir); };
 const SITE_REPORT = join(ROOT, 'site', 'public', 'report.json');
 const VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const t = detectTheme();
 const rel = (p: string) => relative(process.cwd(), p) || '.';
+const label = (s: string) => labelFor(t, s);
+const sep = () => sepFor(t);
 
 function help(): string {
-  const c = (s: string) => t.ink(s.padEnd(13));
-  const d = (s: string) => t.dust(s);
-  const f = (s: string) => t.ash(s);
-  const indent = ' '.repeat(13);
+  const indent = ' '.repeat(15);
+  const cmd = (name: string, desc: string, ...opts: string[]) =>
+    [`  ${t.bold(name.padEnd(13))}${desc}`, ...opts.map(o => `${indent}${t.muted(o)}`)];
   return [
     banner(t, VERSION), '',
-    `  ${t.bold(t.ink('usage'))}  ${f('npm run harnesslab --')} ${t.ink('<command>')} ${f('[options]')}`, '',
-    `  ${c('run')}${d('one task, one model, one harness config, with a live step log')}`,
-    `  ${indent}${f('--task <id> [--model <label>] [--config <name>] [--edit whole|search-replace]')}`,
-    `  ${indent}${f('[--test-feedback on|off] [--todo on|off] [--tool-repair on|off] [--max-steps N]')}`,
-    `  ${c('bench')}${d('the matrix: tasks × models × configs × k trials, with a budget guard')}`,
-    `  ${indent}${f('[--models a,b] [--configs a,b] [--tasks a,b] [--k 3] [--concurrency 4]')}`,
-    `  ${indent}${f('[--max-usd 10] [--bench-id <id>] [--dry-run]')}`,
-    `  ${c('report')}${d('pass@1 with 95% CIs, Δ vs full, $/task → REPORT.md, report.json, the website')}`,
-    `  ${indent}${f('[--bench-id <id>]   (default: the newest bench)')}`,
-    `  ${c('show')}${d('replay a saved trace as a step log')}`,
-    `  ${indent}${f('<trace.jsonl>')}`,
-    `  ${c('export')}${d('write the winning config for a model as an Aider config')}`,
-    `  ${indent}${f('--format aider [--bench-id <id>] [--model <label>] [--test-cmd "npm test"] [--out file]')}`,
-    `  ${c('check-tasks')}${d('verify fixtures: hidden tests fail on repo/, pass on solution/')}`,
-    `  ${indent}${f('[--only <id>]')}`, '',
-    `  ${t.ash('models ')} ${MODELS.map((m, i) => t.series(i)(m.label)).join(t.ash(' · '))}`,
-    `  ${t.ash('configs')} ${DEFAULT_CONFIGS.map(x => t.dust(x.name)).join(t.ash(' · '))}`,
+    `  ${t.muted('usage')}  npm run harnesslab -- ${t.sky('<command>')} ${t.muted('[options]')}`, '',
+    ...cmd('run', 'one task, one model, one config, with a live step log',
+      '--task <id> [--model <label>] [--config <name>]',
+      '[--edit whole|search-replace] [--test-feedback on|off]',
+      '[--todo on|off] [--tool-repair on|off] [--max-steps N]'), '',
+    ...cmd('bench', 'the matrix: tasks × models × configs × k, budget-guarded',
+      '[--models a,b] [--configs a,b] [--tasks a,b] [--k 3]',
+      '[--concurrency 4] [--max-usd 10] [--bench-id <id>] [--dry-run]',
+      '[--runs-dir <dir>]'), '',
+    ...cmd('report', 'pass@1 with 95% CIs, Δ vs full and $/task; writes',
+      'REPORT.md, report.json and the website data',
+      '[--bench-id <id>] (default: newest) [--runs-dir <dir>]',
+      '[--no-write] (print only, write nothing)'), '',
+    ...cmd('show', 'replay a saved trace as a step log', '<trace.jsonl>'), '',
+    ...cmd('export', 'write the winning config for a model as an Aider config',
+      '--format aider [--bench-id <id>] [--model <label>]',
+      '[--test-cmd "npm test"] [--out file] [--runs-dir <dir>]'), '',
+    ...cmd('check-tasks', 'verify fixtures: hidden tests fail on repo/, pass on',
+      'solution/   [--only <id>]'), '',
+    `  ${label('models')}${MODELS.map(m => m.label).join(sep())}`,
+    `  ${label('configs')}${DEFAULT_CONFIGS.map(x => x.name).join(sep())}`,
   ].join('\n');
 }
 
@@ -64,7 +71,7 @@ function apiKey(): string {
     const line = readFileSync(envFile, 'utf8').split('\n').find(l => /^\s*HARNESSLAB_API_KEY\s*=/.test(l));
     k = line?.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
   }
-  if (!k) { console.error(t.fail('HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).')); process.exit(2); }
+  if (!k) { console.error(`\n  ${t.bold(t.fail('error:'))} HARNESSLAB_API_KEY is not set. Put it in .env (see .env.example).\n`); process.exit(2); }
   return k;
 }
 
@@ -74,7 +81,6 @@ const onOff = (v: string | undefined, name: string): boolean | undefined => {
   return v === 'on';
 };
 const list = (v: string | undefined) => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : undefined);
-const label = (s: string) => t.ash(s.padEnd(8));
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/;
 const posInt = (v: string | undefined, name: string) => {
   const n = Number(v);
@@ -82,15 +88,16 @@ const posInt = (v: string | undefined, name: string) => {
   return n;
 };
 const sandboxLine = () => (sandboxAvailable()
-  ? `${t.pass('●')} ${t.ink('sandbox-exec')} ${t.ash('· no network · no home dir · no other runs')}`
-  : `${t.fail('○ none')} ${t.fail('· the agent can read hidden tests; results are not trustworthy')}`);
+  ? `${t.pass('●')} sandbox-exec ${t.muted('· no network · no home dir · no other runs')}`
+  : t.fail('○ none · agent can read hidden tests; results untrustworthy'));
 
 function printRunHeader(title: string, taskId: string, category: string, model: string, config: HarnessConfig): void {
   console.log('\n' + header(t, title) + '\n');
-  console.log(`  ${label('task')} ${t.ink(taskId)} ${t.ash(`· ${category}`)}`);
-  console.log(`  ${label('model')} ${t.ink(model)}`);
-  console.log(`  ${label('harness')} ${switchPills(t, config)}  ${t.ash(`· max ${config.maxSteps} steps`)}`);
-  console.log(`  ${label('sandbox')} ${sandboxLine()}\n`);
+  console.log(`  ${label('task')}${taskId}${category ? t.muted(` · ${category}`) : ''}`);
+  console.log(`  ${label('model')}${model}${t.muted(` · ${config.name}`)}`);
+  console.log(`  ${label('harness')}${switchPills(t, config)}`);
+  console.log(`  ${label('steps')}${t.muted('max')} ${config.maxSteps}`);
+  console.log(`  ${label('sandbox')}${sandboxLine()}\n`);
 }
 
 /** Turns trace events into step-log lines; the model_call event carries the step number. */
@@ -150,7 +157,7 @@ async function cmdRun(argv: string[]): Promise<void> {
   });
   console.log('\n' + resultCard(t, rec));
   const trace = join(tracesDir, `${rec.runId}.jsonl`);
-  console.log(`\n  ${t.ash('replay')}  ${t.ink(`npm run harnesslab -- show ${rel(trace)}`)}\n`);
+  console.log(`\n  ${t.muted('replay')}  npm run harnesslab -- show ${rel(trace)}\n`);
 }
 
 // ── check-tasks ─────────────────────────────────────────────────────────────
@@ -164,10 +171,11 @@ async function cmdCheckTasks(argv: string[]): Promise<void> {
   for (const r of rows) {
     const ok = r.failsOnRepo && r.passesOnSolution;
     if (!ok) bad++;
-    console.log(`  ${mark(ok)} ${t.ink(r.id.padEnd(24))} ${t.ash((categories.get(r.id) ?? '').padEnd(10))} ${t.ash('fails on repo')} ${mark(r.failsOnRepo)}   ${t.ash('passes on solution')} ${mark(r.passesOnSolution)}   ${t.ash(`${r.hiddenTests ?? '?'} hidden tests`)}`);
+    console.log(`  ${mark(ok)} ${r.id.padEnd(36)} ${t.muted((categories.get(r.id) ?? '').padEnd(9))}${t.muted('repo')} ${mark(r.failsOnRepo)}  ${t.muted('solution')} ${mark(r.passesOnSolution)}  ${t.muted(`${r.hiddenTests ?? '?'} tests`)}`);
   }
   const summary = `${rows.length - bad}/${rows.length} fixtures valid`;
-  console.log(`\n  ${bad ? t.fail(summary) : t.pass(summary)}\n`);
+  console.log(`\n  ${t.muted('repo ✓: hidden tests fail on repo/ · solution ✓: they pass on solution/')}`);
+  console.log(`  ${bad ? t.bold(t.fail(summary)) : t.bold(t.pass(summary))}\n`);
   if (bad) process.exitCode = 1;
 }
 
@@ -178,8 +186,9 @@ async function cmdBench(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: {
     models: { type: 'string' }, configs: { type: 'string' }, tasks: { type: 'string' },
     k: { type: 'string', default: '3' }, concurrency: { type: 'string', default: '4' }, 'max-usd': { type: 'string', default: '10' },
-    'bench-id': { type: 'string' }, 'dry-run': { type: 'boolean', default: false },
+    'bench-id': { type: 'string' }, 'dry-run': { type: 'boolean', default: false }, 'runs-dir': { type: 'string' },
   } });
+  useRunsDir(values['runs-dir']);
   const models = (list(values.models) ?? ['deepseek-flash']).map(findModel);
   const configs = (list(values.configs) ?? DEFAULT_CONFIGS.map(c => c.name)).map(findConfig);
   const all = loadTasks(TASKS);
@@ -204,14 +213,16 @@ async function cmdBench(argv: string[]): Promise<void> {
       onPlan: p => {
         const over = p.todo > 0 && p.spentUsd + p.estimateUsd > maxUsd;
         planOverBudget = over;
+        const m = (s: string) => t.muted(s);
         console.log(box(t, [
-          `${label('bench')} ${t.ink(benchId)}`,
-          `${label('matrix')} ${t.ink(String(tasks.length))} ${t.ash('tasks ×')} ${t.ink(String(models.length))} ${t.ash('models ×')} ${t.ink(String(configs.length))} ${t.ash('configs ×')} ${t.ink(`k=${k}`)} ${t.ash('=')} ${t.ink(String(p.cells))} ${t.ash('runs')}`,
-          `${label('to run')} ${t.ink(String(p.todo))}${p.todo < p.cells ? t.ash(`  (${p.cells - p.todo} already in results.jsonl, resuming)`) : ''}`,
-          `${label('models')} ${models.map(m => t.series(MODELS.indexOf(m))(m.label)).join(t.ash(' · '))}`,
-          `${label('configs')} ${configs.map(c => t.dust(c.name)).join(t.ash(' · '))}`,
-          `${label('estimate')} ${t.disk(`~$${p.estimateUsd.toFixed(2)}`)}${p.spentUsd > 0 ? t.ash(` + $${p.spentUsd.toFixed(2)} already spent`) : ''} ${t.ash(`(peak prices) · budget $${maxUsd.toFixed(2)}`)} ${over ? t.fail('✗ over budget') : t.pass('✓')}`,
-          `${label('sandbox')} ${sandboxLine()}`,
+          `${label('bench')}${t.bold(benchId)}`,
+          `${label('matrix')}${tasks.length} ${m('tasks ×')} ${models.length} ${m('models ×')} ${configs.length} ${m('configs ×')} k=${k} ${m('=')} ${t.bold(String(p.cells))} ${m('runs')}`,
+          `${label('to run')}${p.todo}${p.todo < p.cells ? m(`  (${p.cells - p.todo} already in results.jsonl, resuming)`) : ''}`,
+          `${label('models')}${models.map(x => x.label).join(sep())}`,
+          `${label('configs')}${configs.map(c => c.name).join(sep())}`,
+          `${label('estimate')}~$${p.estimateUsd.toFixed(2)} ${m('at peak prices')}${p.spentUsd > 0 ? m(` + $${p.spentUsd.toFixed(2)} already spent`) : ''}`,
+          `${label('budget')}$${maxUsd.toFixed(2)}  ${over ? t.fail('✗ over budget') : t.pass('✓ within budget')}`,
+          `${label('sandbox')}${sandboxLine()}`,
         ]) + '\n');
       },
       onStop: reason => { stoppedEarly = reason; },
@@ -219,7 +230,8 @@ async function cmdBench(argv: string[]): Promise<void> {
         const r = p.last!;
         const line = progressLine(t, p);
         if (live) {
-          process.stdout.write(`\r\x1b[2K${line}  ${r.passed ? t.pass('✓') : t.fail('✗')} ${t.ash(`${r.taskId} · ${r.config}`)}`);
+          const tail = fitTo(`${r.taskId} · ${r.config}`, visibleWidth(line) + 4);
+          process.stdout.write(`\r\x1b[2K${line}  ${r.passed ? t.pass('✓') : t.fail('✗')} ${t.muted(tail)}`);
           if (p.done === p.total) process.stdout.write('\n');
         } else if (p.done === p.total || p.done - lastLogged >= Math.max(1, Math.floor(p.total / 20))) {
           lastLogged = p.done;
@@ -228,17 +240,17 @@ async function cmdBench(argv: string[]): Promise<void> {
       },
     });
     if (dryRun) {
-      console.log(`  ${t.ash('dry run: nothing was called. Drop --dry-run to start.')}\n`);
+      console.log(`  ${t.muted('dry run: nothing was called. Drop --dry-run to start.')}\n`);
       if (planOverBudget) process.exitCode = 3; // same code a real run would refuse with
       return;
     }
-    if (stoppedEarly === 'budget') console.log(`\n  ${t.fail('⚠ stopped early: the next runs would pass --max-usd.')} ${t.ash('Re-run the same command with a higher --max-usd to resume.')}`);
-    if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')} ${t.ash('Check the key and the provider status, then re-run the same command; error runs are retried.')}`);
+    if (stoppedEarly === 'budget') console.log(`\n  ${t.fail('⚠ stopped early: the next runs would pass --max-usd.')}\n    ${t.muted('Re-run the same command with a higher --max-usd to resume.')}`);
+    if (stoppedEarly === 'errors') console.log(`\n  ${t.fail('⚠ stopped early: 5 runs in a row hit API/infrastructure errors.')}\n    ${t.muted('Check the key and the provider status, then re-run the same command;')}\n    ${t.muted('error runs are retried.')}`);
     if (stoppedEarly) process.exitCode = 4;
     if (records.length) writeReport(benchId);
   } catch (e) {
     if (e instanceof BudgetError) {
-      console.error(`  ${t.fail(e.message)}\n  ${t.ash('Raise --max-usd, or shrink the matrix with --models / --configs / --tasks / --k.')}\n`);
+      console.error(`  ${t.bold(t.fail('error:'))} ${e.message}\n  ${t.muted('Raise --max-usd, or shrink the matrix with --models / --configs / --tasks / --k.')}\n`);
       process.exitCode = 3;
       return;
     }
@@ -267,24 +279,32 @@ function loadBench(benchId: string): { records: RunRecord[]; k: number } {
   return { records, k: meta?.k ?? Math.max(...records.map(r => r.trial)) + 1 };
 }
 
-function writeReport(benchId: string): void {
+/** Prints the terminal report; unless `write` is false, also writes REPORT.md, report.json and the website data. */
+function writeReport(benchId: string, write = true): void {
   const { records, k } = loadBench(benchId);
   const data = buildReport(records, k);
   const dir = join(RUNS, benchId);
-  writeFileSync(join(dir, 'REPORT.md'), `# harnesslab report: ${benchId}\n\n${renderMarkdown(data)}`);
-  writeFileSync(join(dir, 'report.json'), JSON.stringify(data, null, 2));
-  mkdirSync(join(ROOT, 'site', 'public'), { recursive: true });
-  writeFileSync(SITE_REPORT, JSON.stringify(data, null, 2));
+  if (write) {
+    writeFileSync(join(dir, 'REPORT.md'), `# harnesslab report: ${benchId}\n\n${renderMarkdown(data)}`);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(data, null, 2));
+    mkdirSync(join(ROOT, 'site', 'public'), { recursive: true });
+    writeFileSync(SITE_REPORT, JSON.stringify(data, null, 2));
+  }
   console.log('\n' + header(t, `report · ${benchId}`));
   console.log(renderTerminal(t, data));
   const contaminated = data.rows.reduce((s, r) => s + r.contaminated, 0);
-  if (contaminated) console.log(`\n  ${t.fail(`⚠ ${contaminated} run(s) touched hidden tests or solutions and were graded as failures.`)}`);
-  console.log(`\n  ${t.ash('wrote')} ${t.dust(rel(join(dir, 'REPORT.md')))} ${t.ash('·')} ${t.dust(rel(join(dir, 'report.json')))} ${t.ash('·')} ${t.dust(rel(SITE_REPORT))}\n`);
+  if (contaminated) console.log(`\n  ${t.fail(`⚠ ${contaminated} run(s) touched hidden tests or solutions`)}\n    ${t.muted('and were graded as failures.')}`);
+  if (!write) { console.log(`\n  ${t.muted('--no-write: nothing was written')}\n`); return; }
+  const files = [join(dir, 'REPORT.md'), join(dir, 'report.json'), SITE_REPORT].map(f => fitTo(rel(f), 9));
+  console.log(`\n  ${t.pass('✓')} ${t.muted('wrote')}  ${files.join(`\n${' '.repeat(11)}`)}\n`);
 }
 
 async function cmdReport(argv: string[]): Promise<void> {
-  const { values } = parseArgs({ args: argv, options: { 'bench-id': { type: 'string' } } });
-  writeReport(values['bench-id'] ?? newestBench());
+  const { values } = parseArgs({ args: argv, options: {
+    'bench-id': { type: 'string' }, 'runs-dir': { type: 'string' }, 'no-write': { type: 'boolean', default: false },
+  } });
+  useRunsDir(values['runs-dir']);
+  writeReport(values['bench-id'] ?? newestBench(), !values['no-write']);
 }
 
 // ── show ────────────────────────────────────────────────────────────────────
@@ -305,15 +325,16 @@ async function cmdShow(argv: string[]): Promise<void> {
   const print = stepPrinter();
   for (const e of events) print(e);
   if (end) console.log('\n' + resultCard(t, end as unknown as RunRecord) + '\n');
-  else console.log(`\n  ${t.ash('(no run_end event: the run was interrupted)')}\n`);
+  else console.log(`\n  ${t.muted('(no run_end event: the run was interrupted)')}\n`);
 }
 
 // ── export ──────────────────────────────────────────────────────────────────
 async function cmdExport(argv: string[]): Promise<void> {
   const { values } = parseArgs({ args: argv, options: {
     format: { type: 'string', default: 'aider' }, 'bench-id': { type: 'string' }, model: { type: 'string' },
-    'test-cmd': { type: 'string', default: 'npm test' }, out: { type: 'string' },
+    'test-cmd': { type: 'string', default: 'npm test' }, out: { type: 'string' }, 'runs-dir': { type: 'string' },
   } });
+  useRunsDir(values['runs-dir']);
   if (values.format !== 'aider') throw new Error(`unsupported --format "${values.format}" (supported: aider)`);
   const benchId = values['bench-id'] ?? newestBench();
   const { records, k } = loadBench(benchId);
@@ -323,9 +344,10 @@ async function cmdExport(argv: string[]): Promise<void> {
   const best = bestConfig(data, modelLabel);
   if (!best) throw new Error(`no results for model "${modelLabel}" in ${benchId}`);
   const yaml = toAiderYaml({ model: findModel(modelLabel), config: findConfig(best.config), row: best, testCmd: values['test-cmd']! });
-  if (!values.out) { process.stdout.write(yaml); return; }
+  // To stdout: plain YAML, with comments in muted only when colour is on (a pipe or NO_COLOR gets clean YAML).
+  if (!values.out) { process.stdout.write(yaml.split('\n').map(l => (l.startsWith('#') ? t.muted(l) : l)).join('\n')); return; }
   writeFileSync(values.out, yaml);
-  console.log(`\n  ${t.pass('✓')} ${t.ink(`wrote ${values.out}`)} ${t.ash(`· ${modelLabel} → ${best.config} (${Math.round(best.pass1.mean * 100)}% pass@1)`)}\n`);
+  console.log(`\n  ${t.pass('✓')} wrote ${values.out}\n    ${t.muted(`${modelLabel} → ${best.config} (${Math.round(best.pass1.mean * 100)}% pass@1)`)}\n`);
 }
 
 const COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
@@ -341,11 +363,11 @@ async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
   if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') { console.log(help() + '\n'); return; }
   const fn = COMMANDS[cmd];
-  if (!fn) { console.error(`${t.fail(`unknown command "${cmd}"`)}\n\n${help()}`); process.exitCode = 2; return; }
+  if (!fn) { console.error(`\n  ${t.bold(t.fail('error:'))} unknown command "${cmd}"\n\n${help()}\n`); process.exitCode = 2; return; }
   if (rest.includes('--help') || rest.includes('-h')) { console.log(help() + '\n'); return; }
   await fn(rest);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch(e => { console.error(`\n  ${t.fail('error:')} ${(e as Error).message}\n`); process.exitCode = 1; });
+  main().catch(e => { console.error(`\n  ${t.bold(t.fail('error:'))} ${(e as Error).message}\n`); process.exitCode = 1; });
 }

@@ -7,9 +7,9 @@ const t = detectTheme();
 const full = DEFAULT_CONFIGS[0]!;
 console.log(banner(t, 'demo'));
 console.log('\n' + header(t, 'run'));
-console.log(`\n  ${t.ash('task   ')} ${t.ink('date-off-by-one')} ${t.ash('· bug')}`);
-console.log(`  ${t.ash('model  ')} ${t.ink('deepseek-flash')}`);
-console.log(`  ${t.ash('harness')} ${switchPills(t, full)}\n`);
+console.log(`\n  ${t.muted('task   ')} ${t.ink('date-off-by-one')} ${t.muted('· bug')}`);
+console.log(`  ${t.muted('model  ')} ${t.ink('deepseek-flash')}`);
+console.log(`  ${t.muted('harness')} ${switchPills(t, full)}\n`);
 const ev: Array<[Record<string, unknown>, number]> = [
   [{ type: 'model_call', content: "I'll read the date helpers first, then fix the month offset." }, 1],
   [{ type: 'tool_call', name: 'todo_write', args: JSON.stringify({ items: ['read src/dates.js', 'fix month + padding', 'make addDays pure'] }) }, 1],
@@ -27,4 +27,4 @@ console.log('\n' + header(t, 'bench'));
 console.log('\n' + progressLine(t, { done: 312, total: 864, spentUsd: 1.42, estimateUsd: 4.3, startedAt: Date.now() - 9 * 60_000 }));
 console.log('\n  ' + t.bold(t.ink('deepseek-flash')));
 const rows: Array<[string, number, number, number]> = [['full', 0.62, 0.5, 0.73], ['no-feedback', 0.41, 0.3, 0.53], ['no-todo', 0.6, 0.48, 0.71], ['no-repair', 0.55, 0.43, 0.66], ['whole-edit', 0.47, 0.35, 0.59], ['baseline', 0.31, 0.21, 0.43]];
-for (const [name, m, lo, hi] of rows) console.log(`  ${t.dust(name.padEnd(13))} ${ciBar(t, { mean: m, lo, hi }, 36, t.series(0))} ${t.ink(`${Math.round(m * 100)}%`.padStart(4))} ${t.ash(`[${Math.round(lo * 100)}–${Math.round(hi * 100)}]`)}`);
+for (const [name, m, lo, hi] of rows) console.log(`  ${t.ink(name.padEnd(13))} ${ciBar(t, { mean: m, lo, hi }, 36)} ${t.ink(`${Math.round(m * 100)}%`.padStart(4))} ${t.muted(`[${Math.round(lo * 100)}–${Math.round(hi * 100)}]`)}`);

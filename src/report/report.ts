@@ -106,27 +106,31 @@ export function renderMarkdown(d: ReportData): string {
   return lines.join('\n') + '\n';
 }
 
-/** The results, drawn for the terminal: one block per model, a CI bar per config. */
+/** The results, drawn for the terminal: one block per model, a sky CI bar per config, the best one marked ★. */
 export function renderTerminal(t: Theme, d: ReportData, barWidth = 32): string {
   const out: string[] = [];
   const models = [...new Set(d.rows.map(r => r.model))];
-  models.forEach((model, mi) => {
-    const known = MODELS.findIndex(m => m.label === model);
-    const color = t.series(known >= 0 ? known : mi);
-    out.push('', `  ${color('■')} ${t.bold(t.ink(model))}`);
+  for (const model of models) {
+    out.push('', `  ${t.bold(model)}`);
     const best = bestConfig(d, model);
     for (const r of d.rows.filter(x => x.model === model)) {
-      let delta = t.ash('     —');
+      let delta = t.muted('     —');
       if (r.deltaVsFull) {
         const clear = r.deltaVsFull.hi < 0 || r.deltaVsFull.lo > 0;
-        const paint = clear ? (r.deltaVsFull.mean < 0 ? t.fail : t.pass) : t.ash;
+        const paint = clear ? (r.deltaVsFull.mean < 0 ? t.fail : t.pass) : t.muted;
         delta = paint(`${signed(r.deltaVsFull.mean)}pp`.padStart(6));
       }
-      const star = r === best ? t.disk(' ★') : '  ';
-      out.push(`  ${t.dust(r.config.padEnd(12))} ${ciBar(t, r.pass1, barWidth, color)} ${t.ink(pc(r.pass1.mean).padStart(4))} ${t.ash(ci(r.pass1).padEnd(9))} ${delta}  ${t.disk(`$${r.usdPerTask.toFixed(4)}`)}${star}`);
+      const isBest = r === best;
+      const name = r.config.padEnd(12);
+      const star = isBest ? ` ${t.sky('★')}` : '  ';
+      out.push(`  ${isBest ? t.bold(name) : name} ${ciBar(t, r.pass1, barWidth)} ${pc(r.pass1.mean).padStart(4)} ${t.muted(ci(r.pass1).padEnd(9))} ${delta}  $${r.usdPerTask.toFixed(4)}${star}`);
     }
-  });
-  if (d.errorRuns) out.push('', `  ${t.fail(`⚠ ${d.errorRuns} error run(s) (API outage or crash) are not counted. Re-run the bench to retry them.`)}`);
-  out.push('', `  ${t.ash(`bar: pass@1 · whisker: 95% CI (task bootstrap) · Δ vs full, colored only when its CI excludes 0 · ★ best · k=${d.k}`)}`);
+  }
+  if (d.errorRuns) out.push('', `  ${t.fail(`⚠ ${d.errorRuns} error run(s) (API outage or crash) are not counted.`)}`, `    ${t.muted('Re-run the bench to retry them.')}`);
+  out.push(
+    '',
+    `  ${t.muted(`bar: pass@1 · whisker: 95% CI (task bootstrap) · $ per task · k=${d.k}`)}`,
+    `  ${t.muted('Δ vs full is coloured only when its CI excludes 0 ·')} ${t.sky('★')} ${t.muted('best config')}`,
+  );
   return out.join('\n');
 }

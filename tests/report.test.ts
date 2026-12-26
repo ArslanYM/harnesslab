@@ -71,6 +71,15 @@ describe('buildReport (needs AUTHOR Task 10)', () => {
     expect(s).toContain('baseline');
     expect(s).toContain('75%');
   });
+  it('terminal view marks the best config with ★, fits 80 columns, and leaves money uncoloured', () => {
+    const d = report();
+    const color = makeTheme({ color: true, truecolor: true });
+    const s = renderTerminal(color, d);
+    for (const l of s.split('\n')) expect([...stripAnsi(l)].length).toBeLessThanOrEqual(80);
+    const fullLine = stripAnsi(s).split('\n').find(l => l.trim().startsWith('full'))!;
+    expect(fullLine.trimEnd().endsWith('★')).toBe(true);
+    expect(s).toMatch(/ \$\d\.\d{4}/); // "$0.0000" printed in the default foreground, no escape right before it
+  });
 });
 
 describe('buildReport robustness (needs AUTHOR Task 10)', () => {
