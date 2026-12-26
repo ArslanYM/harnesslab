@@ -137,3 +137,7 @@ npm test            # vitest
 npm run typecheck   # tsc --noEmit
 cd site && npm install && npm run dev   # the website
 ```
+
+## License
+
+[MIT](LICENSE)
