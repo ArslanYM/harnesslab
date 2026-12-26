@@ -3,19 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>harnesslab: make cheap models work</title>
+    <title>harnesslab: find the harness that makes a cheap coding model pass</title>
     <meta
       name="description"
-      content="harnesslab is an open-source coding agent that profiles cheap models. It measures which harness settings make a model like DeepSeek actually work, with error bars and cost per task."
+      content="harnesslab is an open-source CLI that runs a coding agent on 48 graded tasks, switches its harness features on and off, and tells you which ones make your model pass more, with error bars and cost per task."
     />
-    <meta name="theme-color" content="#10161b" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://arslanym.github.io/harnesslab/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://arslanym.github.io/harnesslab/" />
-    <meta property="og:title" content="harnesslab: find the harness that makes a cheap model work" />
-    <meta property="og:description" content="An open-source coding agent that switches its harness features on and off and measures which ones pay for themselves, with error bars and cost per task." />
+    <meta property="og:title" content="harnesslab: cheap coding models fail in fixable ways" />
+    <meta
+      property="og:description"
+      content="An open-source CLI that benchmarks a coding agent's harness features on 48 graded tasks and tells you which ones make your model pass more, with 95% intervals and cost per task."
+    />
     <meta property="og:image" content="https://arslanym.github.io/harnesslab/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -24,269 +27,379 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..750&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"
     />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="nav" data-nav>
-      <a class="nav__mark" href="#top" aria-label="harnesslab, back to top">
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-          <rect x="1" y="11" width="3" height="8" rx="1" fill="var(--blue)" />
-          <rect x="6" y="6" width="3" height="13" rx="1" fill="var(--sage)" />
-          <rect x="11" y="9" width="3" height="10" rx="1" fill="var(--amber)" />
-          <rect x="16" y="2" width="3" height="17" rx="1" fill="var(--paper)" />
-        </svg>
-        <span>harnesslab</span>
-      </a>
-      <nav aria-label="Sections">
-        <ul class="nav__links">
-          <li><a href="#replay">Replay</a></li>
-          <li><a href="#bench">Bench</a></li>
-          <li><a href="#method">Method</a></li>
-          <li><a href="#install">Install</a></li>
-        </ul>
-      </nav>
-      <a class="nav__gh" href="https://github.com/ArslanYM/harnesslab">GitHub</a>
+      <div class="wrap nav__inner">
+        <a class="brand" href="#top" aria-label="harnesslab, back to top">
+          <svg class="mark" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="1" y="12" width="3.6" height="8" rx="1.4" fill="#2E7CF6" />
+            <rect x="5.8" y="8" width="3.6" height="12" rx="1.4" fill="#0E9AA7" />
+            <rect x="10.6" y="5" width="3.6" height="15" rx="1.4" fill="#C2780C" />
+            <rect x="15.4" y="0" width="3.6" height="20" rx="1.4" fill="#7B61D9" />
+          </svg>
+          <span>harnesslab</span>
+        </a>
+        <nav aria-label="Sections" class="nav__nav">
+          <ul class="nav__links">
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#results">Results</a></li>
+            <li><a href="#install">Install</a></li>
+            <li><a href="https://github.com/ArslanYM/harnesslab">GitHub</a></li>
+          </ul>
+        </nav>
+        <button class="btn btn--primary btn--sm nav__cta" type="button" data-copy data-copy-text="npx harnesslab">
+          <span class="mono">npx harnesslab</span>
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="2" /><path d="M3 10.5V4.5A1.5 1.5 0 0 1 4.5 3h6" /></svg>
+        </button>
+      </div>
     </header>
 
     <main id="main">
-      <!-- ============ HERO + REPLAY ============ -->
-      <section class="hero" id="top" aria-labelledby="hero-title">
+      <!-- Hero -->
+      <section class="hero wrap" id="top" aria-labelledby="hero-title">
         <div class="hero__copy">
-          <h1 id="hero-title" class="hero__title">Find the harness that makes a cheap model work.</h1>
+          <h1 id="hero-title" class="h1">
+            <span class="h1__quiet">Cheap coding models fail in fixable ways.</span>
+            <span class="h1__loud">harnesslab finds the fix.</span>
+          </h1>
           <p class="hero__sub">
-            You picked a cheap model like DeepSeek to save money. harnesslab runs a coding agent on real tasks, switches
-            its harness features on and off, and tells you which ones pay for themselves, with error bars and cost per
-            task. DeepSeek works out of the box; any OpenAI-compatible model is one line of config.
+            An open-source CLI that runs a coding agent on 48 graded tasks, switches its harness features on and off,
+            and tells you which ones make your model pass more, with error bars and cost per task. DeepSeek works out
+            of the box; any OpenAI-compatible model is one config line.
           </p>
           <div class="hero__actions">
-            <a class="btn btn--solid" href="https://github.com/ArslanYM/harnesslab">View on GitHub</a>
-            <a class="btn" href="#install">How to run it</a>
+            <div class="cmd cmd--hero">
+              <span class="cmd__prompt" aria-hidden="true">$</span>
+              <code>npx harnesslab run --task date-off-by-one</code>
+              <button class="cmd__copy" type="button" data-copy>Copy</button>
+            </div>
+            <a class="btn btn--ghost" href="https://github.com/ArslanYM/harnesslab">
+              <svg class="ico ico--gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+              View on GitHub
+            </a>
           </div>
         </div>
 
-        <figure class="player" id="replay" aria-labelledby="player-title" data-player>
-          <div class="player__bar">
-            <div class="player__id">
-              <p id="player-title" class="player__title">
-                <span class="player__task" data-p-task>date-off-by-one</span>
-                <span class="player__who" data-p-who>deepseek-flash, full harness</span>
-              </p>
-            </div>
-            <div class="player__controls">
-              <button class="pbtn" type="button" data-p-play aria-label="Play replay">
-                <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.8v10.4L12 7z" fill="currentColor" /></svg>
-                <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h3v10H3zM8 2h3v10H8z" fill="currentColor" /></svg>
-              </button>
-              <button class="pbtn pbtn--text" type="button" data-p-speed aria-label="Playback speed">1×</button>
+        <figure class="card card--hero">
+          <div class="stage stage--hero">
+            <div class="term term--hero" data-term="run" data-replay>
+              <div class="term__bar">
+                <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="term__title">~/my-project — npx harnesslab run</span>
+                <button class="term__replay" type="button" data-replay-btn hidden>
+                  <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4" /><path d="M2.5 2.5v3h3" /></svg>
+                  Replay
+                </button>
+              </div>
+              <pre class="term__body" tabindex="0" aria-label="Output of npx harnesslab run --task date-off-by-one"><code data-term-body></code></pre>
             </div>
           </div>
-
-          <details class="player__brief">
-            <summary>The task the agent was given</summary>
-            <p data-p-prompt></p>
-          </details>
-
-          <ol class="log" data-p-log aria-label="Agent steps"></ol>
-
-          <div class="timeline">
-            <div class="timeline__track" data-p-track aria-hidden="true"></div>
-            <input
-              class="timeline__scrub"
-              type="range"
-              min="0"
-              max="11"
-              step="1"
-              value="0"
-              aria-label="Replay position, in steps"
-              data-p-scrub
-            />
-          </div>
-          <ul class="tools" aria-label="Tool colours">
-            <li><i style="--c: var(--blue)"></i>read</li>
-            <li><i style="--c: var(--sage)"></i>bash</li>
-            <li><i style="--c: var(--amber)"></i>edit</li>
-            <li><i style="--c: var(--lilac)"></i>plan</li>
-            <li><i style="--c: var(--paper)"></i>finish</li>
-          </ul>
-
-          <dl class="meters">
-            <div><dt>Step</dt><dd data-m-step>0 of 25</dd></div>
-            <div><dt>Tokens</dt><dd data-m-tokens>0</dd></div>
-            <div><dt>Spent</dt><dd data-m-usd>$0.0000</dd></div>
-            <div class="meters__grade"><dt>Hidden tests</dt><dd data-m-grade>not run yet</dd></div>
-          </dl>
-          <figcaption class="player__cap">
-            A real run, replayed from its trace. Width shows how long the model thought before each step.
+          <figcaption class="card__foot">
+            <p class="card__title">A real run, replayed</p>
+            <p class="card__text">
+              DeepSeek Flash fixes an off-by-one date bug in 9 steps for half a cent. The hidden tests it never saw
+              decide the PASS.
+            </p>
           </figcaption>
         </figure>
       </section>
 
-      <!-- ============ BENCH ============ -->
-      <section class="section" id="bench" aria-labelledby="bench-title" data-bench>
-        <div class="frame">
-          <div class="section__head">
-            <h2 id="bench-title" class="h2">Switch a feature off and see what it was worth.</h2>
-            <p class="lede">
-              Each harness feature is a switch. The bench runs every task <span data-k>k</span> times with one switch
-              off, compares it with the full harness on the same tasks, and keeps the 95% interval so you can see when
-              a difference is real.
-            </p>
-            <p class="badge" data-sample hidden>Sample numbers for now. The real benchmark is in progress.</p>
-          </div>
+      <!-- How it works -->
+      <section class="section wrap" id="how" aria-labelledby="how-title">
+        <div class="section__head">
+          <h2 id="how-title" class="h2">
+            <span class="h2__quiet">Three commands.</span>
+            <span class="h2__loud">One task, then the whole bench, then your config.</span>
+          </h2>
+        </div>
 
-          <div class="bench">
-            <div class="bench__side">
-              <div class="seg" role="radiogroup" aria-label="Model" data-models></div>
+        <ol class="steps">
+          <li class="card step">
+            <div class="step__copy">
+              <p class="step__num" aria-hidden="true">1</p>
+              <h3 class="h3">Run one task</h3>
+              <p>
+                Watch the agent read, edit and test its way through a small JavaScript project in a sandbox. When it
+                stops, hidden tests grade the result.
+              </p>
+              <div class="cmd"><code>npx harnesslab run --task date-off-by-one</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+            </div>
+            <div class="stage stage--step">
+              <div class="term" data-term="run" data-pick="0-5,gap,-3">
+                <div class="term__bar">
+                  <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="term__title">npx harnesslab run --task date-off-by-one</span>
+                </div>
+                <pre class="term__body" tabindex="0" aria-label="The result card printed at the end of a run"><code data-term-body></code></pre>
+              </div>
+            </div>
+          </li>
 
+          <li class="card step">
+            <div class="step__copy">
+              <p class="step__num" aria-hidden="true">2</p>
+              <h3 class="h3">Bench the switches</h3>
+              <p>
+                The bench runs every task several times per config, each with one harness feature switched off. A dry
+                run prints the plan and the cost estimate first, and a budget cap stops it before it overspends.
+              </p>
+              <div class="cmd"><code>npx harnesslab bench --dry-run</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+            </div>
+            <div class="stage stage--step">
+              <div class="term" data-term="dryrun">
+                <div class="term__bar">
+                  <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="term__title">npx harnesslab bench --dry-run</span>
+                </div>
+                <pre class="term__body" tabindex="0" aria-label="Output of npx harnesslab bench --dry-run"><code data-term-body></code></pre>
+              </div>
+            </div>
+          </li>
+
+          <li class="card step">
+            <div class="step__copy">
+              <p class="step__num" aria-hidden="true">3</p>
+              <h3 class="h3">Export the winner</h3>
+              <p>
+                The report shows pass rate with a 95% interval and cost for every config, and marks the best one.
+                Export writes that config as a ready-to-use Aider file.
+              </p>
+              <div class="cmd"><code>npx harnesslab report</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+              <div class="cmd"><code>npx harnesslab export --format aider</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+            </div>
+            <div class="stage stage--step stage--stack">
+              <div class="term" data-term="report">
+                <div class="term__bar">
+                  <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="term__title">npx harnesslab report</span>
+                </div>
+                <pre class="term__body" tabindex="0" aria-label="Output of npx harnesslab report"><code data-term-body></code></pre>
+              </div>
+              <div class="term" data-term="export">
+                <div class="term__bar">
+                  <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="term__title">npx harnesslab export --format aider</span>
+                </div>
+                <pre class="term__body" tabindex="0" aria-label="Output of npx harnesslab export --format aider"><code data-term-body></code></pre>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Results -->
+      <section class="section wrap" id="results" aria-labelledby="results-title" data-bench>
+        <div class="section__head section__head--row">
+          <h2 id="results-title" class="h2">
+            <span class="h2__quiet">Switch a feature off.</span>
+            <span class="h2__loud">See what it was worth.</span>
+          </h2>
+          <p class="lede">
+            Each task runs <span data-k>k</span> times per config. Every config is compared with the full harness on the
+            same tasks, with a 95% interval, so you can tell a real difference from noise.
+            <span class="badge badge--sample" data-sample hidden>Sample numbers</span>
+          </p>
+        </div>
+
+        <div class="card bench">
+          <div class="bench__side">
+            <div class="field" data-models-field>
+              <p class="field__label" id="model-label">Model</p>
+              <div class="seg" role="group" aria-labelledby="model-label" data-models></div>
+            </div>
+
+            <div class="field">
+              <p class="field__label">Harness features</p>
               <ul class="switches">
                 <li class="sw" data-sw="edit">
-                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-edit">
-                    <span class="toggle__knob"></span>
-                  </button>
+                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-edit" aria-describedby="sw-edit-d"><span class="toggle__knob"></span></button>
                   <div>
                     <p class="sw__name" id="sw-edit">Targeted edits</p>
-                    <p class="sw__what">Changes are small search-and-replace blocks. Off: the model rewrites whole files.</p>
+                    <p class="sw__what" id="sw-edit-d">Small search-and-replace edits. Off: the model rewrites whole files.</p>
                   </div>
                 </li>
                 <li class="sw" data-sw="feedback">
-                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-feedback">
-                    <span class="toggle__knob"></span>
-                  </button>
+                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-feedback" aria-describedby="sw-feedback-d"><span class="toggle__knob"></span></button>
                   <div>
                     <p class="sw__name" id="sw-feedback">Test feedback</p>
-                    <p class="sw__what">After each edit, the harness runs the visible tests and shows the model what failed.</p>
+                    <p class="sw__what" id="sw-feedback-d">After each edit, the visible tests run and the model sees what failed.</p>
                   </div>
                 </li>
                 <li class="sw" data-sw="todo">
-                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-todo">
-                    <span class="toggle__knob"></span>
-                  </button>
+                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-todo" aria-describedby="sw-todo-d"><span class="toggle__knob"></span></button>
                   <div>
                     <p class="sw__name" id="sw-todo">Plan tool</p>
-                    <p class="sw__what">The model can write a checklist and tick it off as it goes.</p>
+                    <p class="sw__what" id="sw-todo-d">The model can keep a checklist and tick it off as it goes.</p>
                   </div>
                 </li>
                 <li class="sw" data-sw="repair">
-                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-repair">
-                    <span class="toggle__knob"></span>
-                  </button>
+                  <button class="toggle" type="button" role="switch" aria-checked="true" aria-labelledby="sw-repair" aria-describedby="sw-repair-d"><span class="toggle__knob"></span></button>
                   <div>
                     <p class="sw__name" id="sw-repair">Tool-call repair</p>
-                    <p class="sw__what">Broken tool-call JSON is fixed automatically, or sent back with the schema and an example. Off: the model only hears “invalid JSON”.</p>
+                    <p class="sw__what" id="sw-repair-d">Broken tool-call JSON is fixed, or returned with the schema. Off: the model only hears “invalid JSON”.</p>
                   </div>
                 </li>
               </ul>
-              <button class="link-btn" type="button" data-sw-reset>Turn everything back on</button>
+              <button class="link-btn" type="button" data-sw-reset hidden>Turn everything back on</button>
             </div>
+          </div>
 
-            <div class="bench__main">
-              <p class="readout" data-readout aria-live="polite"></p>
+          <div class="bench__main">
+            <div class="readout" data-readout aria-live="polite"></div>
+            <div class="bench__chart">
               <div class="seg seg--small" role="tablist" aria-label="Chart view">
                 <button role="tab" type="button" aria-selected="true" data-view="pass">Pass rate</button>
-                <button role="tab" type="button" aria-selected="false" data-view="cost">Pass rate against cost</button>
+                <button role="tab" type="button" aria-selected="false" data-view="cost" tabindex="-1">Pass rate against cost</button>
               </div>
               <div class="chart" data-chart></div>
               <p class="chart__note" data-chart-note></p>
+            </div>
+          </div>
 
-              <details class="numbers">
-                <summary>Every number, as a table</summary>
-                <div class="table-wrap" tabindex="0" role="region" aria-label="All results">
-                  <table class="table" data-table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Model</th>
-                        <th scope="col">Config</th>
-                        <th scope="col" class="num">Pass rate</th>
-                        <th scope="col" class="num">95% interval</th>
-                        <th scope="col" class="num">Passes all k</th>
-                        <th scope="col" class="num">Change vs full</th>
-                        <th scope="col" class="num">Cost per task</th>
-                        <th scope="col" class="num">Steps</th>
-                      </tr>
-                    </thead>
-                    <tbody></tbody>
-                  </table>
-                </div>
-              </details>
+          <div class="bench__table">
+            <h3 class="h4" id="table-title">Every number</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-title">
+              <table class="table" data-table>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Config</th>
+                    <th scope="col" class="num">Pass rate</th>
+                    <th scope="col" class="num">95% interval</th>
+                    <th scope="col" class="num">Passes all <span data-k>k</span></th>
+                    <th scope="col" class="num">Change vs full</th>
+                    <th scope="col" class="num">Cost per task</th>
+                    <th scope="col" class="num">Steps</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ============ METHOD ============ -->
-      <section class="section" id="method" aria-labelledby="method-title">
-        <div class="frame">
-          <div class="section__head">
-            <h2 id="method-title" class="h2">The agent never sees the tests that grade it.</h2>
-          </div>
-          <div class="method">
-            <article>
-              <h3 class="h3">Grading</h3>
-              <p>
-                Each task is a small JavaScript project with a bug, a missing feature or a file to split. The agent sees
-                the code and a few visible tests. When it stops, the result is copied to a fresh folder, the hidden tests
-                are added, and they run there. The test count must match exactly, so a script that exits early still
-                fails.
+      <!-- Honest numbers -->
+      <section class="section wrap" id="honest" aria-labelledby="honest-title">
+        <div class="section__head">
+          <h2 id="honest-title" class="h2">
+            <span class="h2__quiet">Why the numbers are honest.</span>
+            <span class="h2__loud">The agent can't game the grade.</span>
+          </h2>
+        </div>
+        <div class="grid3">
+          <article class="card">
+            <div class="stage stage--ill" aria-hidden="true">
+              <div class="ill-files">
+                <div class="ill-files__col">
+                  <p class="ill-files__head">The agent sees</p>
+                  <p class="ill-file"><span class="ill-dot" style="--c: #2E7CF6"></span>src/dates.js</p>
+                  <p class="ill-file"><span class="ill-dot" style="--c: #2E7CF6"></span>test/dates.test.js</p>
+                </div>
+                <div class="ill-files__col ill-files__col--locked">
+                  <p class="ill-files__head">
+                    <svg viewBox="0 0 16 16" class="ill-lock"><rect x="3" y="7" width="10" height="7" rx="2" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
+                    Grading only
+                  </p>
+                  <p class="ill-file"><span class="ill-dot" style="--c: #1E9E5A"></span>hidden/*.test.js</p>
+                  <p class="ill-file"><span class="ill-dot" style="--c: #1E9E5A"></span>solution/</p>
+                </div>
+              </div>
+            </div>
+            <div class="card__foot">
+              <h3 class="card__title">Hidden tests decide</h3>
+              <p class="card__text">
+                The agent gets the code and a few visible tests. Its result is copied to a fresh folder and graded by
+                tests it never saw. The test count must match, so a script that exits early still fails.
               </p>
-            </article>
-            <article>
-              <h3 class="h3">Isolation</h3>
-              <p>
-                Every shell command runs in a macOS sandbox with no network, no access to your home folder and no writes
-                outside the run's own folder. If the trace shows the agent reaching for hidden tests or solutions, the
-                run counts as a fail and the report says so.
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="stage stage--ill" aria-hidden="true">
+              <ul class="ill-rules">
+                <li><span class="ill-x">✗</span>network</li>
+                <li><span class="ill-x">✗</span>~/ your home folder</li>
+                <li><span class="ill-x">✗</span>runs/ other runs</li>
+                <li class="is-ok"><span class="ill-ok">✓</span>this run's folder</li>
+              </ul>
+            </div>
+            <div class="card__foot">
+              <h3 class="card__title">Sandboxed on macOS</h3>
+              <p class="card__text">
+                Every shell command runs under sandbox-exec with no network, no home folder and no other runs. If a
+                trace shows the agent reaching for hidden tests, the run is graded as a fail.
               </p>
-            </article>
-            <article>
-              <h3 class="h3">Statistics</h3>
-              <p>
-                Runs of the same task are related, so intervals come from a task-level bootstrap: resample whole tasks,
-                recompute, repeat 2,000 times, keep the middle 95%. Changes are paired against the full harness on the
-                same tasks, so task difficulty cancels out.
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="stage stage--ill" aria-hidden="true">
+              <svg class="ill-boot" viewBox="0 0 240 120">
+                <g data-boot></g>
+                <line x1="20" x2="220" y1="96" y2="96" class="ill-boot__axis" />
+                <rect x="60" y="104" width="120" height="4" rx="2" class="ill-boot__ci" />
+                <circle cx="120" cy="106" r="5" class="ill-boot__dot" />
+              </svg>
+            </div>
+            <div class="card__foot">
+              <h3 class="card__title">Intervals from whole tasks</h3>
+              <p class="card__text">
+                Runs of one task are related, so the 95% interval comes from resampling whole tasks 2,000 times. Changes
+                are paired against the full harness on the same tasks.
               </p>
-            </article>
-            <article>
-              <h3 class="h3">Limits</h3>
-              <p>
-                48 JavaScript tasks in one language is a small sample, and the sandbox needs macOS. Treat a result as a
-                strong hint for your own setup, not a leaderboard.
-              </p>
-            </article>
-          </div>
+            </div>
+          </article>
         </div>
       </section>
 
-      <!-- ============ INSTALL ============ -->
-      <section class="section" id="install" aria-labelledby="install-title">
-        <div class="frame install">
-          <div class="section__head">
-            <h2 id="install-title" class="h2">Run it on your own key.</h2>
-            <p class="lede">You need Node 22 and an API key. A bench stops before it spends more than you allow.</p>
+      <!-- Install -->
+      <section class="section wrap" id="install" aria-labelledby="install-title">
+        <div class="card install">
+          <div class="install__req">
+            <h2 id="install-title" class="h2">
+              <span class="h2__quiet">Install.</span>
+              <span class="h2__loud">Run it on your own key.</span>
+            </h2>
+            <ul class="reqs">
+              <li><strong>macOS</strong>, for the sandbox the agent's commands run in</li>
+              <li><strong>Node 22.12</strong> or newer</li>
+              <li>An API key for <strong>DeepSeek</strong> or any other OpenAI-compatible provider</li>
+            </ul>
+            <p class="install__note">
+              The key is read by harnesslab only; the agent's shell never sees it. A bench stops before it spends more
+              than <code>--max-usd</code>.
+            </p>
           </div>
-          <ol class="steps">
+          <ol class="cmds">
             <li>
-              <h3 class="h3">Get the code</h3>
-              <div class="cmd"><code>git clone https://github.com/ArslanYM/harnesslab &amp;&amp; cd harnesslab &amp;&amp; npm install</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+              <p class="cmds__label">Set your key</p>
+              <div class="cmd"><code>export HARNESSLAB_API_KEY=sk-...</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
             </li>
             <li>
-              <h3 class="h3">Add your key</h3>
-              <div class="cmd"><code>echo "HARNESSLAB_API_KEY=sk-..." &gt; .env</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
-              <p class="step__note">Read from <code>.env</code> by harnesslab itself. The agent's shell never sees it.</p>
+              <p class="cmds__label">Watch one run</p>
+              <div class="cmd"><code>npx harnesslab run --task date-off-by-one</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
             </li>
             <li>
-              <h3 class="h3">Watch one run</h3>
-              <div class="cmd"><code>npm run harnesslab -- run --task date-off-by-one</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+              <p class="cmds__label">See the bench plan and its cost, without calling the model</p>
+              <div class="cmd"><code>npx harnesslab bench --dry-run</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
             </li>
             <li>
-              <h3 class="h3">Bench the switches, with a spending cap</h3>
-              <div class="cmd"><code>npm run harnesslab -- bench --k 3 --max-usd 15</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+              <p class="cmds__label">Run the bench with a spending cap</p>
+              <div class="cmd"><code>npx harnesslab bench --k 3 --max-usd 15</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
             </li>
             <li>
-              <h3 class="h3">Export the winner to Aider</h3>
-              <div class="cmd"><code>npm run harnesslab -- export --format aider</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+              <p class="cmds__label">Read the results</p>
+              <div class="cmd"><code>npx harnesslab report</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
+            </li>
+            <li>
+              <p class="cmds__label">Use the winner in Aider</p>
+              <div class="cmd"><code>npx harnesslab export --format aider</code><button class="cmd__copy" type="button" data-copy>Copy</button></div>
             </li>
           </ol>
         </div>
@@ -294,12 +407,18 @@
     </main>
 
     <footer class="footer">
-      <div class="frame footer__inner">
-        <p>harnesslab is open source under the MIT license.</p>
-        <ul class="footer__links">
-          <li><a href="https://github.com/ArslanYM/harnesslab">Source</a></li>
-          <li><a href="https://github.com/ArslanYM">ArslanYM</a></li>
-        </ul>
+      <div class="wrap footer__inner">
+        <a class="brand brand--small" href="#top" aria-label="harnesslab, back to top">
+          <svg class="mark" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="1" y="12" width="3.6" height="8" rx="1.4" fill="#2E7CF6" />
+            <rect x="5.8" y="8" width="3.6" height="12" rx="1.4" fill="#0E9AA7" />
+            <rect x="10.6" y="5" width="3.6" height="15" rx="1.4" fill="#C2780C" />
+            <rect x="15.4" y="0" width="3.6" height="20" rx="1.4" fill="#7B61D9" />
+          </svg>
+          <span>harnesslab</span>
+        </a>
+        <p class="footer__meta">MIT licensed. Made by <a href="https://github.com/ArslanYM">ArslanYM</a>.</p>
+        <a class="footer__gh" href="https://github.com/ArslanYM/harnesslab">GitHub</a>
       </div>
     </footer>
 
