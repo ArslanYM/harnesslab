@@ -185,4 +185,21 @@ describe('runBench', () => {
     writeFileSync(f, JSON.stringify({ taskId: 'a', model: 'm', config: 'c', trial: 0 }) + '\n{"taskId":"b","mo');
     expect(readResults(f)).toHaveLength(1);
   });
+
+  it('slow start holds the other workers when the first run errors (no real cost known yet)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    let first = true;
+    const { fn } = fakeRunOne({ cost: 0.6, delayMs: 5, fail: () => { if (first) { first = false; return 'throw'; } return null; } });
+    const recs = await runBench({ ...base(dir, { maxUsd: 1, concurrency: 4, k: 5 }), runOneFn: fn, onStop: () => {} });
+    expect(recs.reduce((s, r) => s + r.costUsd, 0)).toBeLessThanOrEqual(1 + 1e-9);
+  });
+
+  it('resuming a finished bench is fine even if earlier spend passed today\'s --max-usd', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hl-bench-'));
+    await runBench({ ...base(dir), runOneFn: fakeRunOne({ cost: 0.6 }).fn });
+    const again = fakeRunOne();
+    const recs = await runBench({ ...base(dir, { maxUsd: 1 }), runOneFn: again.fn });
+    expect(again.calls).toHaveLength(0);
+    expect(recs).toHaveLength(8);
+  });
 });

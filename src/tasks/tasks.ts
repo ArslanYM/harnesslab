@@ -1,7 +1,7 @@
 // Fixture tasks: load them, give the agent a fresh copy, and grade the result with hidden tests.
 import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import type { TaskSpec } from '../types.ts';
 import { runCommand } from '../util/exec.ts';
 
@@ -44,7 +44,7 @@ export function parseTestCounts(output: string): { pass: number; fail: number } 
 
 // Only plain files, directories and symlinks are copied for grading: a FIFO or socket would hang or crash the copy.
 const copyable = (src: string) => {
-  if (src.includes('node_modules')) return false;
+  if (src.includes('node_modules') || basename(src) === '.tmp') return false;
   try { const st = lstatSync(src); return st.isFile() || st.isDirectory() || st.isSymbolicLink(); } catch { return false; }
 };
 

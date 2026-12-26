@@ -35,7 +35,7 @@ export function buildReport(all: RunRecord[], k: number): ReportData {
   for (const model of models) for (const config of configs) {
     const rs = records.filter(r => r.model === model && r.config === config);
     const errors = all.filter(r => r.model === model && r.config === config && r.stopReason === 'error').length;
-    if (!rs.length && !errors) continue;
+    if (!rs.length) continue; // errors only: nothing measured, so no row (counted in errorRuns)
     const tasksHere = taskIds.filter(t => rs.some(r => r.taskId === t));
     const byTask = outcomes(model, config, tasksHere);
     const passes = rs.filter(r => r.passed).length;
@@ -76,7 +76,8 @@ export function buildReport(all: RunRecord[], k: number): ReportData {
     perTask[t] = cells;
     perTaskCounts[t] = counts;
   }
-  return { generatedAt: new Date().toISOString(), k, rows, perTask, perTaskCounts };
+  const errorRuns = all.length - records.length;
+  return { generatedAt: new Date().toISOString(), k, rows, perTask, perTaskCounts, errorRuns };
 }
 
 /** Highest pass@1 for a model among its most complete configs (a half-run config can't win); ties go to the cheaper one. */
@@ -125,6 +126,7 @@ export function renderTerminal(t: Theme, d: ReportData, barWidth = 32): string {
       out.push(`  ${t.dust(r.config.padEnd(12))} ${ciBar(t, r.pass1, barWidth, color)} ${t.ink(pc(r.pass1.mean).padStart(4))} ${t.ash(ci(r.pass1).padEnd(9))} ${delta}  ${t.disk(`$${r.usdPerTask.toFixed(4)}`)}${star}`);
     }
   });
+  if (d.errorRuns) out.push('', `  ${t.fail(`⚠ ${d.errorRuns} error run(s) (API outage or crash) are not counted. Re-run the bench to retry them.`)}`);
   out.push('', `  ${t.ash(`bar: pass@1 · whisker: 95% CI (task bootstrap) · Δ vs full, colored only when its CI excludes 0 · ★ best · k=${d.k}`)}`);
   return out.join('\n');
 }

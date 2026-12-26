@@ -123,7 +123,7 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
   o.onPlan?.({ cells: cells.length, todo: todo.length, estimateUsd, spentUsd });
 
   if (o.dryRun) return [];
-  if (spentUsd + estimateUsd > o.maxUsd) throw new BudgetError(estimateUsd, o.maxUsd, spentUsd);
+  if (todo.length && spentUsd + estimateUsd > o.maxUsd) throw new BudgetError(estimateUsd, o.maxUsd, spentUsd);
 
   mkdirSync(join(dir, 'traces'), { recursive: true });
   writeFileSync(metaFile, JSON.stringify(meta, null, 2));
@@ -139,8 +139,9 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
   const startedAt = Date.now();
 
   // A hand-written promise pool: N workers pull the next cell in order (keeps dispatch task-major).
-  // Slow start: the other workers wait until the first run finishes, so the guard knows a real per-run cost.
-  let next = 0, newSpend = 0;
+  // Slow start: the other workers wait until the first NON-ERROR run finishes, so the guard knows a real
+  // per-run cost (an error run costs ~$0 and would make the guard think runs are free).
+  let next = 0, okSpend = 0, okFinished = 0;
   const history = existing.filter(r => r.stopReason !== 'error');
   const historicalPerRun = history.length ? history.reduce((x, r) => x + r.costUsd, 0) / history.length : 0;
   let releaseOthers!: () => void;
@@ -150,7 +151,7 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
     while (next < todo.length && !stopped) {
       // Budget guard: spent so far + runs in flight + this one must fit. Cost only arrives when a run ends,
       // so in-flight runs are reserved at max(estimate, average real cost so far).
-      const perRun = Math.max(perRunEstimate, historicalPerRun, finished ? newSpend / finished : 0);
+      const perRun = Math.max(perRunEstimate, historicalPerRun, okFinished ? okSpend / okFinished : 0);
       if (spentUsd >= o.maxUsd || spentUsd + (inFlight + 1) * perRun > o.maxUsd + 1e-9) { stopped = 'budget'; break; }
       const cell = todo[next++]!;
       const task = byTask.get(cell.taskId)!, model = byModel.get(cell.model)!, config = byConfig.get(cell.config)!;
@@ -170,14 +171,13 @@ export async function runBench(o: BenchOptions): Promise<RunRecord[]> {
       appendFileSync(resultsFile, JSON.stringify(rec) + '\n');
       results.set(key(rec), rec);
       spentUsd += rec.costUsd;
-      newSpend += rec.costUsd;
       finished++;
-      releaseOthers();
       errorStreak = rec.stopReason === 'error' ? errorStreak + 1 : 0;
+      if (rec.stopReason !== 'error') { okSpend += rec.costUsd; okFinished++; releaseOthers(); }
       if (errorStreak >= MAX_ERROR_STREAK) stopped = 'errors';
       o.onProgress?.({ done: finished, total: todo.length, spentUsd, estimateUsd, last: rec, startedAt });
     }
-    releaseOthers(); // never leave the others waiting if this worker had nothing to do
+    releaseOthers(); // worker 0 is done (or stopped): never leave the others waiting
   }
   await Promise.all(Array.from({ length: Math.max(1, o.concurrency) }, (_, i) => worker(i)));
   if (stopped) o.onStop?.(stopped);

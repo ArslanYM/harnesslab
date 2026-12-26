@@ -1,5 +1,5 @@
 // The agent's tools. Each is a plain object: a JSON-schema definition the model sees + a run() we execute.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync, type Stats } from 'node:fs';
 import { dirname } from 'node:path';
 import type { HarnessConfig, Tool, ToolContext, ToolDef, ToolResult } from '../../types.ts';
 import { resolveInside } from './paths.ts';
@@ -36,7 +36,13 @@ const isResult = (x: unknown): x is ToolResult => typeof x === 'object' && x !==
 function withPath(args: Record<string, unknown>, ctx: ToolContext): { abs: string; path: string } | ToolResult {
   const path = str(args, 'path');
   if (isResult(path)) return path;
-  try { return { abs: resolveInside(ctx.runDir, path), path }; } catch (e) { return err((e as Error).message); }
+  let abs: string;
+  try { abs = resolveInside(ctx.runDir, path); } catch (e) { return err((e as Error).message); }
+  // Only regular files: a sync open() of a FIFO with no peer blocks the whole process (every run, every timer).
+  let st: Stats | undefined;
+  try { st = statSync(abs); } catch { st = undefined; } // missing is fine (write creates it, read reports it)
+  if (st && !st.isFile()) return err(`${path} is not a regular file`);
+  return { abs, path };
 }
 
 const readFileTool: Tool = {
